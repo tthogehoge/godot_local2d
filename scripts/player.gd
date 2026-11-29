@@ -10,7 +10,7 @@ var thrown = false
 var default_layer = 1
 var default_mask = 2
 
-const CARRY_OFFSET = Vector2(0.0, -76.0)
+const CARRY_OFFSET = Vector2(0.0, -120.0)
 const PLAYER_THROW_SPEED = 820.0
 const IDLE_FRAMES = ["idle0", "idle1", "idle2", "idle3"]
 const WALK_FRAMES = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5"]

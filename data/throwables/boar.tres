@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"boar"
 display_name = "イノシシ"
-size = Vector2(48, 36)
+size = Vector2(72, 54)
 mass = 1.1
 bounce = 0.15
 friction = 0.8
