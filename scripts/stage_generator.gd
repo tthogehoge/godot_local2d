@@ -208,13 +208,27 @@ func _create_items():
 
 
 func _create_goal_marker():
+	var area = Area2D.new()
+	area.name = "GoalArea"
+	area.position = goal_position
+	area.collision_layer = 0
+	area.collision_mask = 1
+	stage_root.add_child(area)
+
+	var shape_node = CollisionShape2D.new()
+	var rect = RectangleShape2D.new()
+	rect.size = Vector2(TILE, TILE * 2)
+	shape_node.shape = rect
+	shape_node.position = Vector2(0, -TILE * 0.5)
+	area.add_child(shape_node)
+
 	var marker = ColorRect.new()
 	marker.color = Color(1.0, 0.85, 0.2, 0.8)
 	marker.size = Vector2(TILE, TILE * 2)
-	marker.position = goal_position + Vector2(-TILE * 0.5, -TILE * 1.5)
-	stage_root.add_child(marker)
+	marker.position = Vector2(-TILE * 0.5, -TILE * 1.5)
+	area.add_child(marker)
 
 	var label = Label.new()
 	label.text = "GOAL"
 	label.position = marker.position + Vector2(8, -28)
-	stage_root.add_child(label)
+	area.add_child(label)

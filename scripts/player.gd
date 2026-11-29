@@ -11,6 +11,7 @@ var facing = 1
 
 
 func _ready():
+	add_to_group("player")
 	var pid = int(str(name))
 	set_multiplayer_authority(pid)
 
