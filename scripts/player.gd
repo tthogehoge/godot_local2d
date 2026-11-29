@@ -5,6 +5,7 @@ extends CharacterBody2D
 @export var base_throw_speed = 900.0
 
 var facing = 1
+var downed = false
 
 @onready var pickup_area = $PickupArea
 @onready var body_rect = $Body
@@ -20,8 +21,31 @@ func _ready():
 	body_rect.color = Color.from_hsv(float(pid % 7) / 7.0, 0.6, 0.95)
 
 
+func set_downed(value):
+	downed = value
+
+	if downed:
+		modulate = Color(0.5, 0.5, 0.6)
+	else:
+		modulate = Color.WHITE
+
+
 func _physics_process(delta):
 	if not is_multiplayer_authority():
+		return
+
+	if downed:
+		velocity.x = 0.0
+
+		if not is_on_floor():
+			velocity.y += 1400.0 * delta
+
+		move_and_slide()
+
+		if position.y > 2000.0:
+			position = Vector2(200, 600)
+			velocity = Vector2.ZERO
+
 		return
 
 	var direction = Input.get_axis("move_left", "move_right")
@@ -76,23 +100,6 @@ func _nearest_throwable():
 	return nearest
 
 
-func _nearest_item():
-	var nearest = null
-	var best = INF
-
-	for area in pickup_area.get_overlapping_areas():
-		if not area.is_in_group("item_pickup"):
-			continue
-
-		var d = global_position.distance_to(area.global_position)
-
-		if d < best:
-			best = d
-			nearest = area
-
-	return nearest
-
-
 @rpc("any_peer", "call_local", "reliable")
 func request_interact(facing_dir):
 	if not multiplayer.is_server():
@@ -111,10 +118,11 @@ func request_interact(facing_dir):
 	if held != null:
 		var mass_value = 1.0
 		var multiplier = 1.0
+		var data = held.get("data")
 
-		if held.data != null:
-			mass_value = held.data.get("mass")
-			multiplier = held.data.get("throw_power_multiplier")
+		if data != null:
+			mass_value = data.get("mass")
+			multiplier = data.get("throw_power_multiplier")
 
 		var speed_value = base_throw_speed * multiplier / (1.0 + 0.25 * (mass_value - 1.0))
 		var dir = Vector2(facing_dir, -0.7).normalized()
@@ -125,9 +133,3 @@ func request_interact(facing_dir):
 
 	if target != null:
 		target.pick_up(self)
-		return
-
-	var item = _nearest_item()
-
-	if item != null:
-		get_tree().current_scene.server_collect_item(item, sender)

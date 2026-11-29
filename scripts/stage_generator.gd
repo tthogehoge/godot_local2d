@@ -6,14 +6,6 @@ const TILE = 64
 const ROOM_W = 20
 const ROOM_H = 12
 
-const ITEM_SCENE = preload("res://scenes/item_pickup.tscn")
-const ITEM_DEFS = {
-	"health_kit": preload("res://data/items/health_kit.tres"),
-	"red_key": preload("res://data/items/red_key.tres"),
-	"bomb": preload("res://data/items/bomb.tres"),
-	"battery": preload("res://data/items/battery.tres"),
-}
-
 @export var room_count = 6
 
 var spawn_throwable_cb = Callable()
@@ -22,6 +14,7 @@ var grid = null
 var stage_root = null
 var start_position = Vector2.ZERO
 var goal_position = Vector2.ZERO
+var gate_type = "door"
 var item_requests = []
 var throwable_requests = []
 
@@ -37,6 +30,7 @@ func generate(seed_value, is_server):
 	grid = StageGrid.new(room_count * ROOM_W, ROOM_H)
 	item_requests = []
 	throwable_requests = []
+	gate_type = ["door", "machine", "breakable"][rng.randi_range(0, 2)]
 
 	stage_root = Node2D.new()
 	stage_root.name = "GeneratedStage"
@@ -51,6 +45,15 @@ func generate(seed_value, is_server):
 
 	for room_index in range(room_count):
 		_generate_room(room_index)
+
+	if gate_type == "door":
+		_add_item("red_key", Vector2i(ROOM_W + 9, 10))
+	elif gate_type == "machine":
+		_add_item("battery", Vector2i(ROOM_W + 5, 10))
+		_add_item("battery", Vector2i(ROOM_W * 2 + 9, 10))
+	elif gate_type == "breakable":
+		_add_item("bomb", Vector2i(ROOM_W + 9, 10))
+		_add_throwable("explosive_barrel", Vector2i(ROOM_W * 2 + 9, 9))
 
 	var start_cell = Vector2i(2, ROOM_H - 2)
 	var goal_cell = Vector2i((room_count - 1) * ROOM_W + 17, ROOM_H - 2)
@@ -69,10 +72,13 @@ func generate(seed_value, is_server):
 	goal_position = _center(goal_cell)
 
 	_apply_grid()
-	_create_items()
 	_create_goal_marker()
+	_create_gate()
 
 	if is_server and spawn_throwable_cb.is_valid():
+		for request in item_requests:
+			spawn_throwable_cb.call("item:" + request[0], _center(request[1]))
+
 		for request in throwable_requests:
 			spawn_throwable_cb.call(request[0], request[1])
 
@@ -197,14 +203,49 @@ func _apply_grid():
 		stage_root.add_child(body)
 
 
-func _create_items():
-	for i in range(item_requests.size()):
-		var request = item_requests[i]
-		var pickup = ITEM_SCENE.instantiate()
-		pickup.name = "Item_%d" % i
-		pickup.item_data = ITEM_DEFS[request[0]]
-		pickup.position = _center(request[1])
-		stage_root.add_child(pickup)
+func _create_gate():
+	var gate_x = (room_count - 1) * ROOM_W
+	var gate_height = (ROOM_H - 1) * TILE
+
+	var gate_body = StaticBody2D.new()
+	gate_body.name = "GoalGate"
+	gate_body.position = Vector2(gate_x * TILE + TILE * 0.5, gate_height * 0.5)
+	gate_body.collision_layer = 2
+	gate_body.collision_mask = 0
+	gate_body.add_to_group("goal_gate")
+	stage_root.add_child(gate_body)
+
+	var shape_node = CollisionShape2D.new()
+	var rect = RectangleShape2D.new()
+	rect.size = Vector2(TILE, gate_height)
+	shape_node.shape = rect
+	gate_body.add_child(shape_node)
+
+	var visual = ColorRect.new()
+	visual.size = Vector2(TILE, gate_height)
+	visual.position = Vector2(-TILE * 0.5, -gate_height * 0.5)
+
+	if gate_type == "door":
+		visual.color = Color(0.75, 0.15, 0.15, 0.9)
+	elif gate_type == "machine":
+		visual.color = Color(0.2, 0.35, 0.6, 0.9)
+	else:
+		visual.color = Color(0.45, 0.3, 0.2, 0.9)
+
+	gate_body.add_child(visual)
+
+	var label = Label.new()
+	label.name = "GateLabel"
+
+	if gate_type == "door":
+		label.text = "赤い鍵が必要"
+	elif gate_type == "machine":
+		label.text = "バッテリー 0/2"
+	else:
+		label.text = "破壊可能"
+
+	label.position = Vector2(-TILE * 0.5, -gate_height * 0.5 - 30)
+	gate_body.add_child(label)
 
 
 func _create_goal_marker():

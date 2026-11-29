@@ -1,0 +1,149 @@
+extends RigidBody2D
+
+const BOMB_IMPACT_SPEED = 250.0
+const ITEM_IMPACT_SPEED = 120.0
+
+@export var item_data: Resource
+
+var holder = null
+var last_speed: float = 0.0
+var consumed = false
+
+@onready var body_rect = $Body
+@onready var shape = $CollisionShape2D
+
+
+func _ready():
+	add_to_group("throwable")
+	add_to_group("item_throwable")
+
+	if item_data != null:
+		_apply_data()
+
+	if not multiplayer.is_server():
+		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+		freeze = true
+	else:
+		contact_monitor = true
+		max_contacts_reported = 4
+		body_entered.connect(_on_body_entered)
+
+
+func _apply_data():
+	shape.shape.size = Vector2(32, 32)
+	body_rect.size = Vector2(32, 32)
+	body_rect.position = Vector2(-16, -16)
+	body_rect.color = item_data.get("color")
+
+
+func _physics_process(_delta):
+	if holder == null:
+		last_speed = linear_velocity.length()
+		return
+
+	if not is_instance_valid(holder):
+		holder = null
+		freeze = false
+		return
+
+	var target = holder.global_position + Vector2(0.0, -56.0)
+	global_position = global_position.lerp(target, 0.45)
+	linear_velocity = Vector2.ZERO
+
+
+func pick_up(new_holder):
+	holder = new_holder
+	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+	freeze = true
+	collision_layer = 0
+	collision_mask = 0
+
+
+func throw_item(impulse):
+	if holder == null:
+		return
+
+	holder = null
+	freeze = false
+	collision_layer = 4
+	collision_mask = 7
+	apply_central_impulse(impulse)
+
+
+func _on_body_entered(body):
+	if item_data == null or consumed:
+		return
+
+	if last_speed < ITEM_IMPACT_SPEED:
+		return
+
+	var item_id = str(item_data.get("id"))
+	var scene = get_tree().current_scene
+
+	if scene == null:
+		return
+
+	if item_id == "bomb":
+		var power = item_data.get("explosion_power")
+
+		if power > 0.0 and last_speed >= BOMB_IMPACT_SPEED:
+			consumed = true
+			_explode(power)
+
+		return
+
+	if item_id == "red_key":
+		if body != null and body.is_in_group("goal_gate") and scene.generator.gate_type == "door":
+			consumed = true
+			scene._rpc_open_gate.rpc()
+			queue_free()
+
+		return
+
+	if item_id == "battery":
+		if body != null and body.is_in_group("goal_gate") and scene.generator.gate_type == "machine":
+			consumed = true
+			scene.server_install_battery()
+			queue_free()
+
+		return
+
+	if item_id == "health_kit":
+		if body != null and body.is_in_group("player") and body.downed:
+			consumed = true
+			scene.server_revive_player(int(str(body.name)))
+			queue_free()
+
+		return
+
+
+func _explode(power):
+	var space = get_world_2d().direct_space_state
+	var query = PhysicsShapeQueryParameters2D.new()
+
+	var circle = CircleShape2D.new()
+	circle.radius = 160.0
+	query.shape = circle
+	query.transform = global_transform
+	query.collision_mask = 4
+
+	var results = space.intersect_shape(query, 16)
+
+	for result in results:
+		var other = result["collider"]
+
+		if other == null or other == self:
+			continue
+
+		if not (other is RigidBody2D):
+			continue
+
+		var dir = (other.global_position - global_position).normalized()
+		other.apply_central_impulse(dir * power)
+
+	var scene = get_tree().current_scene
+
+	if scene != null and scene.has_method("server_explosion_damage"):
+		scene.server_explosion_damage(global_position, power)
+
+	queue_free()

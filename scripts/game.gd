@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCENE = preload("res://scenes/player.tscn")
 const THROWABLE_SCENE = preload("res://scenes/throwable.tscn")
+const ITEM_THROWABLE_SCENE = preload("res://scenes/item_throwable.tscn")
 
 @onready var players = $Players
 @onready var player_spawner = $PlayerSpawner
@@ -11,13 +12,17 @@ const THROWABLE_SCENE = preload("res://scenes/throwable.tscn")
 @onready var hud_label = $HUD/Label
 
 var stage_seed = 0
-var inventories = {}
 var goal_reached = false
 var players_in_goal = {}
 var goal_message = ""
 var stage_number = 1
 var celebrating = false
 var pending_seed = -1
+var player_hp = {}
+var downed_peers = {}
+var local_downed = false
+var gate_opened = false
+var gate_installed = 0
 
 
 func _ready():
@@ -87,6 +92,14 @@ func _on_stage_generated(_start_pos, _goal_pos):
 	goal_reached = false
 	players_in_goal = {}
 	goal_message = ""
+	player_hp = {}
+	downed_peers = {}
+	local_downed = false
+	gate_opened = false
+	gate_installed = 0
+
+	for p in players.get_children():
+		p.set_downed(false)
 
 	var local_player = players.get_node_or_null(str(multiplayer.get_unique_id()))
 
@@ -232,6 +245,250 @@ func _clear_throwables():
 		t.queue_free()
 
 
+func _physics_process(_delta):
+	if multiplayer.is_server():
+		_server_gate_check()
+		_server_revive_check()
+
+
+func _player_near_with_item_held(x, item_id, range_value):
+	for item in get_tree().get_nodes_in_group("item_throwable"):
+		if item.holder == null:
+			continue
+
+		if str(item.item_data.get("id")) != item_id:
+			continue
+
+		if absf(item.holder.global_position.x - x) > range_value:
+			continue
+
+		return item
+
+	return null
+
+
+func _server_gate_check():
+	if gate_opened:
+		return
+
+	var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+
+	if gate == null:
+		return
+
+	if generator.gate_type == "door":
+		var key = _player_near_with_item_held(gate.global_position.x, "red_key", 100.0)
+
+		if key != null:
+			key.queue_free()
+			_rpc_open_gate.rpc()
+
+		return
+
+	if generator.gate_type == "machine":
+		var battery = _player_near_with_item_held(gate.global_position.x, "battery", 100.0)
+
+		if battery != null:
+			battery.queue_free()
+			server_install_battery()
+
+
+func _server_revive_check():
+	for pid in downed_peers.keys():
+		var downed_player = players.get_node_or_null(str(pid))
+
+		if downed_player == null:
+			downed_peers.erase(pid)
+			continue
+
+		for item in get_tree().get_nodes_in_group("item_throwable"):
+			if item.holder == null:
+				continue
+
+			if str(item.item_data.get("id")) != "health_kit":
+				continue
+
+			if item.holder.name == str(pid):
+				continue
+
+			if item.holder.global_position.distance_to(downed_player.global_position) > 100.0:
+				continue
+
+			item.queue_free()
+			_set_downed(pid, false, 2)
+			return
+
+
+func server_explosion_damage(pos, _power):
+	if not multiplayer.is_server():
+		return
+
+	_rpc_explosion_effect.rpc(pos)
+
+	if generator.gate_type == "breakable" and not gate_opened:
+		var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+
+		if gate != null and gate.global_position.distance_to(pos) < 200.0:
+			_rpc_break_gate.rpc(pos)
+
+	for p in players.get_children():
+		var pid = int(str(p.name))
+
+		if p.global_position.distance_to(pos) > 170.0:
+			continue
+
+		var hp = player_hp.get(pid, 3) - 1
+
+		if hp <= 0:
+			_set_downed(pid, true, 0)
+		else:
+			_rpc_set_hp.rpc(pid, hp)
+
+
+func server_install_battery():
+	if not multiplayer.is_server() or gate_opened:
+		return
+
+	gate_installed += 1
+
+	if gate_installed >= 2:
+		_rpc_open_gate.rpc()
+	else:
+		_rpc_gate_progress.rpc(gate_installed)
+
+
+func server_revive_player(pid):
+	if not multiplayer.is_server():
+		return
+
+	if downed_peers.has(pid):
+		_set_downed(pid, false, 2)
+
+
+func _set_downed(pid, downed_value, recover_hp):
+	if downed_value:
+		if downed_peers.has(pid):
+			return
+
+		downed_peers[pid] = true
+		_rpc_set_downed.rpc(pid, true)
+		_rpc_set_hp.rpc(pid, 0)
+		_auto_recover(pid)
+		return
+
+	downed_peers.erase(pid)
+	player_hp[pid] = recover_hp
+	_rpc_set_downed.rpc(pid, false)
+	_rpc_set_hp.rpc(pid, recover_hp)
+
+
+func _auto_recover(pid):
+	await get_tree().create_timer(6.0).timeout
+
+	if not downed_peers.has(pid):
+		return
+
+	_set_downed(pid, false, 1)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_set_hp(peer_id, hp):
+	player_hp[peer_id] = hp
+
+	if peer_id == multiplayer.get_unique_id():
+		_refresh_hud()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_set_downed(peer_id, downed_value):
+	var player = players.get_node_or_null(str(peer_id))
+
+	if player != null:
+		player.set_downed(downed_value)
+
+	if peer_id == multiplayer.get_unique_id():
+		local_downed = downed_value
+		_refresh_hud()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_open_gate():
+	if gate_opened:
+		return
+
+	gate_opened = true
+	_dismiss_gate()
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_break_gate(explosion_pos):
+	if gate_opened:
+		return
+
+	gate_opened = true
+	var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+	var gate_pos = explosion_pos
+
+	if gate != null:
+		gate_pos = gate.global_position
+		gate.queue_free()
+
+	_spawn_explosion_effect(gate_pos)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_explosion_effect(pos):
+	_spawn_explosion_effect(pos)
+
+
+@rpc("authority", "call_local", "reliable")
+func _rpc_gate_progress(installed):
+	gate_installed = installed
+
+	var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+
+	if gate == null:
+		return
+
+	var label = gate.get_node_or_null("GateLabel")
+
+	if label != null:
+		label.text = "バッテリー %d/2" % installed
+
+
+func _dismiss_gate():
+	var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+
+	if gate == null:
+		return
+
+	var tween = create_tween()
+	tween.tween_property(gate, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(gate.queue_free)
+
+
+func _spawn_explosion_effect(pos):
+	var burst = CPUParticles2D.new()
+	burst.position = pos
+	burst.amount = 60
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.lifetime = 0.8
+	burst.spread = 180.0
+	burst.initial_velocity_min = 300.0
+	burst.initial_velocity_max = 700.0
+	burst.gravity = Vector2(0, 600)
+	burst.scale_amount_min = 4.0
+	burst.scale_amount_max = 9.0
+	burst.color = Color(1.0, 0.55, 0.15)
+	add_child(burst)
+	burst.emitting = true
+
+	var cleanup = create_tween()
+	cleanup.tween_interval(1.5)
+	cleanup.tween_callback(burst.queue_free)
+
+
 func _on_peer_disconnected(peer_id):
 	players_in_goal.erase(str(peer_id))
 	var player = players.get_node_or_null(str(peer_id))
@@ -245,35 +502,18 @@ func _server_spawn_throwable(id, pos):
 
 
 func _spawn_throwable_custom(info):
+	var id = str(info["id"])
+
+	if id.begins_with("item:"):
+		var item = ITEM_THROWABLE_SCENE.instantiate()
+		item.item_data = load("res://data/items/%s.tres" % id.trim_prefix("item:"))
+		item.position = info["pos"]
+		return item
+
 	var item = THROWABLE_SCENE.instantiate()
-	item.data = load("res://data/throwables/%s.tres" % info["id"])
+	item.data = load("res://data/throwables/%s.tres" % id)
 	item.position = info["pos"]
 	return item
-
-
-func server_collect_item(item_node, peer_id):
-	if not multiplayer.is_server():
-		return
-
-	var item_id = str(item_node.item_data.get("id"))
-	_rpc_collect_item.rpc(str(item_node.name), peer_id, item_id)
-
-
-@rpc("authority", "call_local", "reliable")
-func _rpc_collect_item(item_name, peer_id, item_id):
-	var stage = generator.get_node_or_null("GeneratedStage")
-
-	if stage != null:
-		var node = stage.get_node_or_null(item_name)
-
-		if node != null:
-			node.queue_free()
-
-	if not inventories.has(peer_id):
-		inventories[peer_id] = {}
-
-	inventories[peer_id][item_id] = inventories[peer_id].get(item_id, 0) + 1
-	_refresh_hud()
 
 
 func _refresh_hud():
@@ -282,18 +522,14 @@ func _refresh_hud():
 	if goal_message != "":
 		text += goal_message + "\n"
 
-	text += "所持: "
-	var inv = inventories.get(multiplayer.get_unique_id(), {})
+	var my_pid = multiplayer.get_unique_id()
+	var my_hp = player_hp.get(my_pid, 3)
+	var hp_text = "HP %d" % my_hp
 
-	for item_id in inv:
-		var def = generator.ITEM_DEFS.get(item_id)
-		var label_name = item_id
+	if local_downed:
+		hp_text += "  [DOWN] 待ってるか回復キットで蘇生"
 
-		if def != null:
-			label_name = def.get("display_name")
-
-		text += "%s x%d  " % [label_name, inv[item_id]]
-
+	text += "HP: %s" % hp_text
 	hud_label.text = text
 
 

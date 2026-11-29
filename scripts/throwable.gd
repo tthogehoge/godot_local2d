@@ -4,6 +4,7 @@ extends RigidBody2D
 
 var holder = null
 var broken = false
+var last_speed: float = 0.0
 
 @onready var body_rect = $Body
 @onready var shape = $CollisionShape2D
@@ -46,6 +47,7 @@ func _apply_data():
 
 func _physics_process(_delta):
 	if holder == null:
+		last_speed = linear_velocity.length()
 		return
 
 	if not is_instance_valid(holder):
@@ -91,7 +93,7 @@ func _on_body_entered(_body):
 	if not data.get("is_fragile"):
 		return
 
-	if linear_velocity.length() >= data.get("break_impact_speed"):
+	if last_speed >= data.get("break_impact_speed"):
 		broken = true
 		call_deferred("break_object")
 
@@ -128,3 +130,8 @@ func _explode(power):
 
 		var dir = (other.global_position - global_position).normalized()
 		other.apply_central_impulse(dir * power)
+
+	var scene = get_tree().current_scene
+
+	if scene != null and scene.has_method("server_explosion_damage"):
+		scene.server_explosion_damage(global_position, power)
