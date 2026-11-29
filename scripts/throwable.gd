@@ -30,7 +30,7 @@ func _ready():
 		_apply_data()
 
 	if not multiplayer.is_server():
-		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+		freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 		freeze = true
 	else:
 		contact_monitor = true
@@ -99,7 +99,7 @@ func _physics_process(delta):
 
 	if not is_instance_valid(holder):
 		holder = null
-		freeze = false
+		freeze = not multiplayer.is_server()
 		collision_layer = 4
 		collision_mask = 7
 		return
@@ -110,19 +110,27 @@ func _physics_process(delta):
 	linear_velocity = Vector2.ZERO
 
 
-func pick_up(new_holder):
+@rpc("authority", "call_local", "reliable")
+func pick_up(holder_peer_id):
+	var players = get_tree().current_scene.get_node_or_null("Players")
+	var new_holder = players.get_node_or_null(str(holder_peer_id)) if players != null else null
+
+	if new_holder == null:
+		return
+
 	if throw_grace > 0.0 and last_thrower != null and is_instance_valid(last_thrower):
 		remove_collision_exception_with(last_thrower)
 
 	holder = new_holder
 	throw_grace = 0.0
 	last_thrower = null
-	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 	freeze = true
 	collision_layer = 0
 	collision_mask = 0
 
 
+@rpc("authority", "call_local", "reliable")
 func throw_item(impulse):
 	if holder == null:
 		return
@@ -133,7 +141,11 @@ func throw_item(impulse):
 	last_thrower = holder
 	throw_grace = 0.45
 	holder = null
-	freeze = false
+	if multiplayer.is_server():
+		freeze = false
+	else:
+		freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
+		freeze = true
 	collision_layer = 4
 	collision_mask = 7
 
@@ -172,7 +184,7 @@ func _knock_player(player):
 	var knock = dir.normalized()
 
 	knock.y -= 0.3
-	player.launch_player.rpc(knock.normalized() * knock_speed)
+	player.launch_player(knock.normalized() * knock_speed)
 
 
 func break_object():

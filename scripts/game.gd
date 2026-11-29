@@ -307,7 +307,7 @@ func server_explosion(pos, power):
 		var dir = (p.global_position - pos).normalized() + Vector2(0.0, -0.6)
 		var strength = min(power * 0.35, 900.0)
 
-		p.launch_player.rpc(dir.normalized() * strength)
+		p.launch_player(dir.normalized() * strength)
 
 
 func server_install_battery():

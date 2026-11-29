@@ -133,6 +133,13 @@ func _physics_process(delta):
 		var collision = get_slide_collision(i)
 		var other = collision.get_collider()
 
+		if absf(direction) > 0.1 and absf(collision.get_normal().x) > 0.5 and other != null:
+			var blocker_path = str(other.get_path())
+			var blocker_shape = other.get_node_or_null("CollisionShape2D")
+			var shape_position = blocker_shape.global_position if blocker_shape != null else other.global_position
+			var shape_disabled = blocker_shape.disabled if blocker_shape != null else false
+			print("Player %s at %s blocked by %s body=%s shape=%s contact=%s disabled=%s layer=%d" % [name, global_position, blocker_path, other.global_position, shape_position, collision.get_position(), shape_disabled, other.collision_layer])
+
 		if other is RigidBody2D and other.get("holder") == null and absf(collision.get_normal().x) > 0.5:
 			other.apply_central_impulse(-collision.get_normal() * 40.0)
 
@@ -205,17 +212,24 @@ func _release_carry():
 	velocity = Vector2.ZERO
 
 
-func _rpc_from_server():
-	var sender = multiplayer.get_remote_sender_id()
-
-	return sender == 1 or sender == 0
-
-
-@rpc("any_peer", "call_local", "reliable")
 func set_carried_by(pid):
-	if not _rpc_from_server():
+	if not multiplayer.is_server():
 		return
 
+	_apply_carried_by(pid)
+	for peer_id in multiplayer.get_peers():
+		_rpc_set_carried_by.rpc_id(peer_id, pid)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_set_carried_by(pid):
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+
+	_apply_carried_by(pid)
+
+
+func _apply_carried_by(pid):
 	if pid <= 0:
 		_release_carry()
 		return
@@ -233,16 +247,29 @@ func set_carried_by(pid):
 	collision_mask = 0
 
 
-@rpc("any_peer", "call_local", "reliable")
 func launch_player(vel):
-	if not _rpc_from_server():
+	if not multiplayer.is_server():
 		return
 
 	var held_player = _find_held_player()
 
 	if held_player != null:
-		held_player._release_carry()
+		held_player.set_carried_by(0)
 
+	_apply_launch(vel)
+	for peer_id in multiplayer.get_peers():
+		_rpc_launch_player.rpc_id(peer_id, vel)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_launch_player(vel):
+	if multiplayer.get_remote_sender_id() != 1:
+		return
+
+	_apply_launch(vel)
+
+
+func _apply_launch(vel):
 	_release_carry()
 	thrown = true
 	velocity = vel
@@ -262,14 +289,14 @@ func request_interact(facing_dir):
 		return
 
 	if carried_by != null:
-		set_carried_by.rpc(0)
+		set_carried_by(0)
 		return
 
 	var held_player = _find_held_player()
 
 	if held_player != null:
 		var dir = Vector2(facing_dir, -0.7).normalized()
-		held_player.launch_player.rpc(dir * PLAYER_THROW_SPEED)
+		held_player.launch_player(dir * PLAYER_THROW_SPEED)
 		return
 
 	var held = _find_held()
@@ -285,7 +312,7 @@ func request_interact(facing_dir):
 
 		var speed_value = base_throw_speed * multiplier / (1.0 + 0.25 * (mass_value - 1.0))
 		var dir = Vector2(facing_dir, -0.7).normalized()
-		held.throw_item(dir * speed_value * mass_value)
+		held.throw_item.rpc(dir * speed_value * mass_value)
 		return
 
 	var target = null
@@ -307,6 +334,6 @@ func request_interact(facing_dir):
 
 	if target != null:
 		if target.is_in_group("player"):
-			target.set_carried_by.rpc(sender)
+			target.set_carried_by(sender)
 		else:
-			target.pick_up(self)
+			target.pick_up.rpc(sender)
