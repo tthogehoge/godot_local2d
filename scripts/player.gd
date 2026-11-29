@@ -6,15 +6,29 @@ extends CharacterBody2D
 
 var facing = 1
 var downed = false
+var carried_by = null
+var thrown = false
+var default_layer = 1
+var default_mask = 2
+
+const CARRY_OFFSET = Vector2(0.0, -76.0)
+const PLAYER_THROW_SPEED = 820.0
 
 @onready var pickup_area = $PickupArea
 @onready var body_rect = $Body
 
 
+func _enter_tree():
+	var pid = int(str(name))
+	set_multiplayer_authority(pid)
+
+
 func _ready():
 	add_to_group("player")
 	var pid = int(str(name))
-	set_multiplayer_authority(pid)
+
+	default_layer = collision_layer
+	default_mask = collision_mask
 
 	body_rect.size = Vector2(36, 56)
 	body_rect.position = Vector2(-18, -28)
@@ -32,6 +46,31 @@ func set_downed(value):
 
 func _physics_process(delta):
 	if not is_multiplayer_authority():
+		return
+
+	if carried_by != null:
+		if not is_instance_valid(carried_by):
+			_release_carry()
+		else:
+			global_position = carried_by.global_position + CARRY_OFFSET
+			velocity = Vector2.ZERO
+
+		return
+
+	if thrown:
+		if not is_on_floor():
+			velocity.y += 1400.0 * delta
+
+		move_and_slide()
+
+		if is_on_floor():
+			thrown = false
+
+		if position.y > 2000.0:
+			position = Vector2(200, 600)
+			velocity = Vector2.ZERO
+			thrown = false
+
 		return
 
 	if downed:
@@ -80,6 +119,14 @@ func _find_held():
 	return null
 
 
+func _find_held_player():
+	for p in get_tree().get_nodes_in_group("player"):
+		if p != self and p.carried_by == self:
+			return p
+
+	return null
+
+
 func _nearest_throwable():
 	var nearest = null
 	var best = INF
@@ -100,6 +147,72 @@ func _nearest_throwable():
 	return nearest
 
 
+func _nearest_player():
+	var nearest = null
+	var best = INF
+
+	for body in pickup_area.get_overlapping_bodies():
+		if not body.is_in_group("player") or body == self:
+			continue
+
+		if body.carried_by != null or body._find_held_player() != null:
+			continue
+
+		var d = global_position.distance_to(body.global_position)
+
+		if d < best:
+			best = d
+			nearest = body
+
+	return nearest
+
+
+func _release_carry():
+	carried_by = null
+	thrown = false
+	collision_layer = default_layer
+	collision_mask = default_mask
+	velocity = Vector2.ZERO
+
+
+func _rpc_from_server():
+	var sender = multiplayer.get_remote_sender_id()
+
+	return sender == 1 or sender == 0
+
+
+@rpc("any_peer", "call_local", "reliable")
+func set_carried_by(pid):
+	if not _rpc_from_server():
+		return
+
+	if pid <= 0:
+		_release_carry()
+		return
+
+	var carrier = get_parent().get_node_or_null(str(pid))
+
+	if carrier == null or carrier == self:
+		_release_carry()
+		return
+
+	carried_by = carrier
+	thrown = false
+	velocity = Vector2.ZERO
+	collision_layer = 0
+	collision_mask = 0
+
+
+@rpc("any_peer", "call_local", "reliable")
+func launch_player(vel):
+	if not _rpc_from_server():
+		return
+
+	_release_carry()
+	thrown = true
+	velocity = vel
+
+
 @rpc("any_peer", "call_local", "reliable")
 func request_interact(facing_dir):
 	if not multiplayer.is_server():
@@ -111,6 +224,17 @@ func request_interact(facing_dir):
 		sender = 1
 
 	if sender != get_multiplayer_authority():
+		return
+
+	if carried_by != null:
+		set_carried_by.rpc(0)
+		return
+
+	var held_player = _find_held_player()
+
+	if held_player != null:
+		var dir = Vector2(facing_dir, -0.7).normalized()
+		held_player.launch_player.rpc(dir * PLAYER_THROW_SPEED)
 		return
 
 	var held = _find_held()
@@ -129,7 +253,25 @@ func request_interact(facing_dir):
 		held.throw_item(dir * speed_value * mass_value)
 		return
 
-	var target = _nearest_throwable()
+	var target = null
+	var item_target = _nearest_throwable()
+	var player_target = _nearest_player()
+
+	if item_target != null and player_target != null:
+		var item_dist = global_position.distance_to(item_target.global_position)
+		var player_dist = global_position.distance_to(player_target.global_position)
+
+		if player_dist < item_dist:
+			target = player_target
+		else:
+			target = item_target
+	elif item_target != null:
+		target = item_target
+	else:
+		target = player_target
 
 	if target != null:
-		target.pick_up(self)
+		if target.is_in_group("player"):
+			target.set_carried_by.rpc(sender)
+		else:
+			target.pick_up(self)
