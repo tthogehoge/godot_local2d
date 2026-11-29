@@ -16,8 +16,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="LAN Coop Throw Game"
 run/main_scene="res://ui/lobby.tscn"
-config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7")
+config/icon="res://icon.svg"
 
 [autoload]
 
@@ -29,6 +29,10 @@ PlayerSettings="*res://scripts/player_settings.gd"
 
 window/size/viewport_width=1280
 window/size/viewport_height=720
+
+[gui]
+
+theme/custom_font="res://assets/fonts/NotoSansJP-Regular.otf"
 
 [physics]
 
