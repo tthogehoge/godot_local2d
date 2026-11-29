@@ -68,6 +68,9 @@ func _physics_process(delta):
 			throw_grace -= delta
 
 			if throw_grace <= 0.0:
+				if last_thrower != null and is_instance_valid(last_thrower):
+					remove_collision_exception_with(last_thrower)
+
 				last_thrower = null
 
 		if multiplayer.is_server():
@@ -102,7 +105,12 @@ func _physics_process(delta):
 
 
 func pick_up(new_holder):
+	if throw_grace > 0.0 and last_thrower != null and is_instance_valid(last_thrower):
+		remove_collision_exception_with(last_thrower)
+
 	holder = new_holder
+	throw_grace = 0.0
+	last_thrower = null
 	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
 	freeze = true
 	collision_layer = 0
@@ -120,6 +128,9 @@ func throw_item(impulse):
 	collision_layer = 4
 	collision_mask = 7
 	apply_central_impulse(impulse)
+
+	if last_thrower != null:
+		add_collision_exception_with(last_thrower)
 
 
 func _on_body_entered(body):
