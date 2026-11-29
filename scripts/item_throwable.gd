@@ -12,6 +12,11 @@ var last_thrower = null
 var throw_grace: float = 0.0
 var consumed = false
 var spawn_position = Vector2.ZERO
+var idle_time = 0.0
+
+const RESPAWN_DEPTH = 1400.0
+const RESPAWN_IDLE_TIME = 12.0
+const RESPAWN_PLAYER_RADIUS = 800.0
 
 const PLAYER_KNOCK_MIN_SPEED = 220.0
 const SPRITES = {
@@ -61,12 +66,24 @@ func _physics_process(delta):
 			if throw_grace <= 0.0:
 				last_thrower = null
 
-		if multiplayer.is_server() and position.y > 1400.0:
-			global_position = spawn_position
-			linear_velocity = Vector2.ZERO
-			rotation = 0.0
-			last_speed = 0.0
-			last_velocity = Vector2.ZERO
+		if multiplayer.is_server():
+			if position.y > RESPAWN_DEPTH:
+				_respawn()
+			else:
+				var player_near = false
+
+				for p in get_tree().get_nodes_in_group("player"):
+					if p.global_position.distance_to(global_position) < RESPAWN_PLAYER_RADIUS:
+						player_near = true
+						break
+
+				if player_near or last_speed > 5.0:
+					idle_time = 0.0
+				else:
+					idle_time += delta
+
+					if idle_time >= RESPAWN_IDLE_TIME:
+						_respawn()
 
 		return
 
@@ -144,6 +161,15 @@ func _on_body_entered(body):
 			queue_free()
 
 		return
+
+
+func _respawn():
+	global_position = spawn_position
+	linear_velocity = Vector2.ZERO
+	rotation = 0.0
+	last_speed = 0.0
+	last_velocity = Vector2.ZERO
+	idle_time = 0.0
 
 
 func _knock_player(player):
