@@ -8,6 +8,7 @@ var last_speed: float = 0.0
 var last_velocity: Vector2 = Vector2.ZERO
 var last_thrower = null
 var throw_grace: float = 0.0
+var spawn_position = Vector2.ZERO
 
 const PLAYER_KNOCK_MIN_SPEED = 220.0
 const SPRITES = {
@@ -34,6 +35,8 @@ func _ready():
 		contact_monitor = true
 		max_contacts_reported = 4
 		body_entered.connect(_on_body_entered)
+
+	spawn_position = global_position
 
 
 func _apply_data():
@@ -72,6 +75,13 @@ func _physics_process(delta):
 					remove_collision_exception_with(last_thrower)
 
 				last_thrower = null
+
+		if multiplayer.is_server() and position.y > 1400.0:
+			global_position = spawn_position
+			linear_velocity = Vector2.ZERO
+			rotation = 0.0
+			last_speed = 0.0
+			last_velocity = Vector2.ZERO
 
 		return
 
