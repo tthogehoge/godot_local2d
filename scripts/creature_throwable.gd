@@ -14,12 +14,16 @@ const WANDER_RANGE = 240.0
 const TURN_INTERVAL = 4.0
 const WALKER_FPS = 10.0
 const FLYER_FPS = 8.0
+const CHASE_SPEED = 300.0
+const CHASE_HOP_VELOCITY = -650.0
+const CHASE_GIVE_UP_RANGE = 1200.0
 
 var walk_dir = 1
 var wander_timer = 0.0
 var fly_time = 0.0
 var home_x = INF
 var flip_cooldown = 0.0
+var target_player = null
 var anim_time = 0.0
 var anim_frame = 0:
 	set(value):
@@ -81,6 +85,7 @@ func _physics_process(delta):
 
 	if holder != null:
 		anim_frame = 0
+		target_player = null
 		return
 
 	if throw_grace > 0.0:
@@ -91,6 +96,16 @@ func _physics_process(delta):
 
 	anim_time += delta
 
+	if target_player != null:
+		if not is_instance_valid(target_player):
+			target_player = null
+		elif global_position.distance_to(target_player.global_position) > CHASE_GIVE_UP_RANGE:
+			target_player = null
+		else:
+			_chase()
+			anim_frame = int(anim_time * WALKER_FPS)
+			return
+
 	var creature_type = str(data.get("creature_type"))
 
 	if creature_type == "walker":
@@ -99,6 +114,36 @@ func _physics_process(delta):
 	elif creature_type == "flyer":
 		_fly(delta)
 		anim_frame = int(anim_time * FLYER_FPS)
+
+
+func _chase():
+	var dx = target_player.global_position.x - global_position.x
+
+	angular_velocity = 0.0
+	rotation = 0.0
+
+	if absf(dx) > 40.0:
+		var dir = signf(dx)
+		linear_velocity.x = dir * maxf(data.get("walk_speed") * 2.0, CHASE_SPEED)
+		walk_dir = int(dir)
+	else:
+		linear_velocity.x = 0.0
+
+	anim_flip = walk_dir < 0
+
+	if str(data.get("creature_type")) == "flyer":
+		gravity_scale = 0.0
+		var dy = target_player.global_position.y - global_position.y
+		linear_velocity.y = clampf(dy * 2.0, -300.0, 300.0)
+	else:
+		gravity_scale = 1.0
+
+		if test_move(global_transform, Vector2(0.0, 8.0)) and target_player.global_position.y < global_position.y - 96.0:
+			linear_velocity.y = CHASE_HOP_VELOCITY
+
+
+func _knock_player(player):
+	target_player = player
 
 
 func _walk(delta):
