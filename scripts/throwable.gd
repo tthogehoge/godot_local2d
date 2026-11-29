@@ -8,6 +8,7 @@ var last_speed: float = 0.0
 var last_velocity: Vector2 = Vector2.ZERO
 var last_thrower = null
 var throw_grace: float = 0.0
+var settle_grace = 0.0
 var spawn_position = Vector2.ZERO
 
 const PLAYER_KNOCK_MIN_SPEED = 220.0
@@ -64,6 +65,9 @@ func _apply_data():
 
 func _physics_process(delta):
 	if holder == null:
+		if settle_grace > 0.0:
+			settle_grace -= delta
+
 		last_speed = linear_velocity.length()
 		last_velocity = linear_velocity
 
@@ -134,7 +138,7 @@ func throw_item(impulse):
 
 
 func _on_body_entered(body):
-	if data == null or broken:
+	if data == null or broken or settle_grace > 0.0:
 		return
 
 	if body == last_thrower:

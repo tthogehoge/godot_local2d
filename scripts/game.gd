@@ -478,7 +478,10 @@ func _spawn_random_drop():
 		return
 
 	var id = RANDOM_DROP_POOL[randi() % RANDOM_DROP_POOL.size()]
-	throwable_spawner.spawn({"id": id, "pos": pos})
+	var node = throwable_spawner.spawn({"id": id, "pos": pos})
+
+	if node != null:
+		node.settle_grace = 1.5
 
 
 func _required_item_id():
@@ -509,4 +512,7 @@ func _drop_missing_required_item():
 	if pos == Vector2.INF:
 		return
 
-	throwable_spawner.spawn({"id": "item:%s" % item_id, "pos": pos})
+	var node = throwable_spawner.spawn({"id": "item:%s" % item_id, "pos": pos})
+
+	if node != null:
+		node.settle_grace = 1.5
