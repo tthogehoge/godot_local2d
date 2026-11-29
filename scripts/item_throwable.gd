@@ -20,6 +20,7 @@ const RESPAWN_IDLE_TIME = 12.0
 const RESPAWN_PLAYER_RADIUS = 800.0
 
 const PLAYER_KNOCK_MIN_SPEED = 220.0
+const ITEM_OUTLINE_SHADER = preload("res://shaders/item_outline.gdshader")
 const SPRITES = {
 	&"bomb": preload("res://assets/sprites/bomb.png"),
 	&"red_key": preload("res://assets/sprites/keyRed.png"),
@@ -33,6 +34,9 @@ const SPRITES = {
 func _ready():
 	add_to_group("throwable")
 	add_to_group("item_throwable")
+	var outline_material = ShaderMaterial.new()
+	outline_material.shader = ITEM_OUTLINE_SHADER
+	body_sprite.material = outline_material
 
 	if item_data != null:
 		_apply_data()

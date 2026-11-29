@@ -9,6 +9,7 @@ var last_velocity: Vector2 = Vector2.ZERO
 var last_thrower = null
 var throw_grace: float = 0.0
 var settle_grace = 0.0
+var projectile_active = false
 var spawn_position = Vector2.ZERO
 
 const PLAYER_KNOCK_MIN_SPEED = 220.0
@@ -94,6 +95,7 @@ func _physics_process(delta):
 			last_speed = 0.0
 			last_velocity = Vector2.ZERO
 			settle_grace = 1.5
+			projectile_active = false
 
 		return
 
@@ -122,6 +124,7 @@ func pick_up(holder_peer_id):
 		remove_collision_exception_with(last_thrower)
 
 	holder = new_holder
+	projectile_active = false
 	throw_grace = 0.0
 	last_thrower = null
 	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
@@ -139,6 +142,7 @@ func throw_item(impulse):
 		return
 
 	last_thrower = holder
+	projectile_active = true
 	throw_grace = 0.45
 	holder = null
 	if multiplayer.is_server():
@@ -161,6 +165,8 @@ func _on_body_entered(body):
 
 	if body == last_thrower:
 		return
+
+	projectile_active = false
 
 	if body != null and body.is_in_group("player") and last_speed >= PLAYER_KNOCK_MIN_SPEED:
 		_knock_player(body)

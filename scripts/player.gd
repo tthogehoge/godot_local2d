@@ -9,6 +9,9 @@ var carried_by = null
 var thrown = false
 var default_layer = 1
 var default_mask = 2
+var input_direction = 0.0
+var jump_queued = false
+var grounded = false
 
 const CARRY_OFFSET = Vector2(0.0, -110.0)
 const PLAYER_THROW_SPEED = 820.0
@@ -35,8 +38,7 @@ var textures = {}
 
 
 func _enter_tree():
-	var pid = int(str(name))
-	set_multiplayer_authority(pid)
+	set_multiplayer_authority(1)
 
 
 func _ready():
@@ -45,9 +47,6 @@ func _ready():
 
 	default_layer = collision_layer
 	default_mask = collision_mask
-
-	if is_multiplayer_authority():
-		char_index = PlayerSettings.char_index
 
 	_set_texture("idle")
 
@@ -70,7 +69,7 @@ func _process(delta):
 	if game != null and game.get("celebrating") == true:
 		_set_texture("cheer0" if int(anim_time * 6.0) % 2 == 0 else "cheer1")
 		body_sprite.flip_h = false
-	elif not is_on_floor():
+	elif not grounded:
 		_set_texture("fall" if velocity.y > 0.0 else "jump")
 	elif absf(velocity.x) > 10.0:
 		_set_texture(WALK_FRAMES[int(anim_time * 10.0) % WALK_FRAMES.size()])
@@ -82,8 +81,46 @@ func _process(delta):
 
 
 func _physics_process(delta):
-	if not is_multiplayer_authority():
+	var peer_id = int(str(name))
+
+	if not multiplayer.is_server():
+		if peer_id == multiplayer.get_unique_id():
+			var client_direction = Input.get_axis("move_left", "move_right")
+
+			if client_direction > 0.0:
+				facing = 1
+			elif client_direction < 0.0:
+				facing = -1
+
+			_submit_input.rpc_id(1, client_direction, facing)
+
+			if Input.is_action_just_pressed("jump"):
+				_submit_action.rpc_id(1, "jump", facing)
+
+			if Input.is_action_just_pressed("interact"):
+				_submit_action.rpc_id(1, "interact", facing)
+
 		return
+
+	var direction = 0.0
+	var jump_pressed = false
+
+	if peer_id == 1:
+		direction = Input.get_axis("move_left", "move_right")
+
+		if direction > 0.0:
+			facing = 1
+		elif direction < 0.0:
+			facing = -1
+
+		jump_pressed = Input.is_action_just_pressed("jump")
+
+		if Input.is_action_just_pressed("interact"):
+			_handle_interact(peer_id, facing)
+	else:
+		direction = input_direction
+		jump_pressed = jump_queued
+		jump_queued = false
 
 	if carried_by != null:
 		if not is_instance_valid(carried_by):
@@ -91,6 +128,7 @@ func _physics_process(delta):
 		else:
 			global_position = carried_by.global_position + CARRY_OFFSET
 			velocity = Vector2.ZERO
+			grounded = false
 
 		return
 
@@ -102,6 +140,7 @@ func _physics_process(delta):
 
 		if is_on_floor():
 			thrown = false
+		grounded = is_on_floor()
 
 		if position.y > 2000.0:
 			position = Vector2(200, 600)
@@ -110,7 +149,6 @@ func _physics_process(delta):
 
 		return
 
-	var direction = Input.get_axis("move_left", "move_right")
 	velocity.x = direction * speed
 
 	if direction > 0.0:
@@ -121,24 +159,15 @@ func _physics_process(delta):
 	if not is_on_floor():
 		velocity.y += 1400.0 * delta
 
-	if Input.is_action_just_pressed("jump") and is_on_floor():
+	if jump_pressed and is_on_floor():
 		velocity.y = jump_velocity
 
-	if Input.is_action_just_pressed("interact"):
-		request_interact.rpc_id(1, facing)
-
 	move_and_slide()
+	grounded = is_on_floor()
 
 	for i in get_slide_collision_count():
 		var collision = get_slide_collision(i)
 		var other = collision.get_collider()
-
-		if absf(direction) > 0.1 and absf(collision.get_normal().x) > 0.5 and other != null:
-			var blocker_path = str(other.get_path())
-			var blocker_shape = other.get_node_or_null("CollisionShape2D")
-			var shape_position = blocker_shape.global_position if blocker_shape != null else other.global_position
-			var shape_disabled = blocker_shape.disabled if blocker_shape != null else false
-			print("Player %s at %s blocked by %s body=%s shape=%s contact=%s disabled=%s layer=%d" % [name, global_position, blocker_path, other.global_position, shape_position, collision.get_position(), shape_disabled, other.collision_layer])
 
 		if other is RigidBody2D and other.get("holder") == null and absf(collision.get_normal().x) > 0.5:
 			other.apply_central_impulse(-collision.get_normal() * 40.0)
@@ -146,6 +175,29 @@ func _physics_process(delta):
 	if position.y > 2000.0:
 		position = Vector2(200, 600)
 		velocity = Vector2.ZERO
+
+
+@rpc("any_peer", "call_remote", "unreliable")
+func _submit_input(direction, facing_dir):
+	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != int(str(name)):
+		return
+
+	input_direction = clampf(direction, -1.0, 1.0)
+	if facing_dir != 0:
+		facing = 1 if facing_dir > 0 else -1
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _submit_action(action, facing_dir):
+	var sender = multiplayer.get_remote_sender_id()
+
+	if not multiplayer.is_server() or sender != int(str(name)):
+		return
+
+	if action == "jump":
+		jump_queued = true
+	elif action == "interact":
+		_handle_interact(sender, facing_dir)
 
 
 func _find_held():
@@ -275,17 +327,8 @@ func _apply_launch(vel):
 	velocity = vel
 
 
-@rpc("any_peer", "call_local", "reliable")
-func request_interact(facing_dir):
-	if not multiplayer.is_server():
-		return
-
-	var sender = multiplayer.get_remote_sender_id()
-
-	if sender == 0:
-		sender = 1
-
-	if sender != get_multiplayer_authority():
+func _handle_interact(sender, facing_dir):
+	if not multiplayer.is_server() or sender != int(str(name)):
 		return
 
 	if carried_by != null:

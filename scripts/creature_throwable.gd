@@ -95,13 +95,19 @@ func _physics_process(delta):
 		target_player = null
 		return
 
-	if throw_grace > 0.0:
-		return
-
 	if not multiplayer.is_server():
 		return
 
 	anim_time += delta
+	var creature_type = str(data.get("creature_type"))
+
+	if projectile_active:
+		gravity_scale = 1.0
+		anim_frame = int(anim_time * (FLYER_FPS if creature_type == "flyer" else WALKER_FPS))
+		return
+
+	if throw_grace > 0.0:
+		return
 
 	if target_player != null:
 		if not is_instance_valid(target_player):
@@ -112,8 +118,6 @@ func _physics_process(delta):
 			_chase()
 			anim_frame = int(anim_time * WALKER_FPS)
 			return
-
-	var creature_type = str(data.get("creature_type"))
 
 	if creature_type == "walker":
 		_walk(delta)

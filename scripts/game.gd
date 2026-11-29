@@ -49,7 +49,7 @@ func _ready():
 		stage_seed = randi()
 		generator.stage_number = stage_number
 		generator.generate(stage_seed, true)
-		_spawn_player(1)
+		_spawn_player(1, PlayerSettings.char_index)
 	else:
 		_client_start()
 
@@ -65,17 +65,17 @@ func _client_start():
 	if peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		await multiplayer.connected_to_server
 
-	_request_seed.rpc_id(1)
+	_request_seed.rpc_id(1, PlayerSettings.char_index)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func _request_seed():
+func _request_seed(char_index):
 	if not multiplayer.is_server():
 		return
 
 	var sender = multiplayer.get_remote_sender_id()
 	_receive_seed.rpc_id(sender, stage_seed, stage_number)
-	_spawn_player(sender)
+	_spawn_player(sender, char_index)
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -91,13 +91,24 @@ func _receive_seed(new_seed, new_stage_number):
 	generator.generate(new_seed, false)
 
 
-func _spawn_player(peer_id):
+func _spawn_player(peer_id, char_index):
 	if players.get_node_or_null(str(peer_id)) != null:
 		return
 
 	var player = PLAYER_SCENE.instantiate()
 	player.name = str(peer_id)
-	player.position = generator.start_position + Vector2(players.get_child_count() * 48.0, 0.0)
+	player.char_index = char_index
+	var spawn_position = generator.start_position
+
+	if peer_id != 1:
+		var host_player = players.get_node_or_null("1")
+
+		if host_player != null:
+			var side = 1.0 if players.get_child_count() % 2 == 1 else -1.0
+			var spawn_x = clampf(host_player.global_position.x + side * 64.0, 64.0, generator.grid.width * generator.TILE - 64.0)
+			spawn_position = Vector2(spawn_x, host_player.global_position.y - 80.0)
+
+	player.position = spawn_position
 	players.add_child(player, true)
 
 
@@ -109,11 +120,11 @@ func _on_stage_generated(_start_pos, _goal_pos):
 	gate_opened = false
 	gate_installed = 0
 
-	var local_player = players.get_node_or_null(str(multiplayer.get_unique_id()))
-
-	if local_player != null:
-		local_player.position = generator.start_position + Vector2(local_player.get_index() * 48.0, 0.0)
-		local_player.velocity = Vector2.ZERO
+	if multiplayer.is_server():
+		for player in players.get_children():
+			player.set_carried_by(0)
+			player.position = generator.start_position + Vector2(player.get_index() * 48.0, 0.0)
+			player.velocity = Vector2.ZERO
 
 	_refresh_hud()
 
@@ -233,7 +244,7 @@ func _play_celebration_effects():
 
 
 func _clear_throwables():
-	for t in throwable_spawner.get_children():
+	for t in $Throwables.get_children():
 		t.queue_free()
 
 
@@ -296,8 +307,9 @@ func server_explosion(pos, power):
 
 	if generator.gate_type == "breakable" and not gate_opened:
 		var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+		var hits_gate = gate != null and _explosion_hits_gate(gate, pos)
 
-		if gate != null and gate.global_position.distance_to(pos) < 200.0:
+		if hits_gate:
 			_rpc_break_gate.rpc(pos)
 
 	for p in players.get_children():
@@ -308,6 +320,19 @@ func server_explosion(pos, power):
 		var strength = min(power * 0.35, 900.0)
 
 		p.launch_player(dir.normalized() * strength)
+
+
+func _explosion_hits_gate(gate, explosion_pos):
+	var half_width = generator.TILE * 0.5
+	var half_height = (generator.ROOM_H + 12) * generator.TILE * 0.5
+	var offset = explosion_pos - gate.global_position
+	var outside = Vector2(
+		maxf(absf(offset.x) - half_width, 0.0),
+		maxf(absf(offset.y) - half_height, 0.0)
+	)
+	var distance = outside.length()
+	var hit = distance <= 180.0
+	return hit
 
 
 func server_install_battery():
@@ -445,7 +470,9 @@ func _process(delta):
 	var local_player = players.get_node_or_null(str(multiplayer.get_unique_id()))
 
 	if local_player != null:
-		camera.position = Vector2(local_player.position.x, 384.0)
+		if not camera.is_current():
+			camera.make_current()
+		camera.global_position = Vector2(local_player.global_position.x, 384.0)
 
 	if multiplayer.is_server() and not gate_opened:
 		item_drop_timer -= delta
