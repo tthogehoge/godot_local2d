@@ -68,6 +68,9 @@ func _physics_process(delta):
 			throw_grace -= delta
 
 			if throw_grace <= 0.0:
+				if last_thrower != null and is_instance_valid(last_thrower):
+					remove_collision_exception_with(last_thrower)
+
 				last_thrower = null
 
 		return
@@ -108,6 +111,9 @@ func throw_item(impulse):
 	collision_mask = 7
 
 	apply_central_impulse(impulse)
+
+	if last_thrower != null:
+		add_collision_exception_with(last_thrower)
 
 
 func _on_body_entered(body):

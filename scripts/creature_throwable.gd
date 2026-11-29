@@ -19,6 +19,7 @@ var walk_dir = 1
 var wander_timer = 0.0
 var fly_time = 0.0
 var home_x = INF
+var flip_cooldown = 0.0
 var anim_time = 0.0
 var anim_frame = 0:
 	set(value):
@@ -82,6 +83,9 @@ func _physics_process(delta):
 		anim_frame = 0
 		return
 
+	if throw_grace > 0.0:
+		return
+
 	if not multiplayer.is_server():
 		return
 
@@ -104,18 +108,27 @@ func _walk(delta):
 		wander_timer = TURN_INTERVAL + randf() * TURN_INTERVAL
 		walk_dir = 1 if randf() < 0.5 else -1
 
+	flip_cooldown = maxf(0.0, flip_cooldown - delta)
+
 	var grounded = test_move(global_transform, Vector2(0.0, 8.0))
 
 	if grounded:
 		angular_velocity = 0.0
 		rotation = 0.0
+
+		if test_move(global_transform, Vector2(0.0, -8.0)):
+			linear_velocity.x = 0.0
+			return
+
 		linear_velocity.x = walk_dir * data.get("walk_speed")
 
-		var blocked_ahead = test_move(global_transform, Vector2(walk_dir * 10.0, 0.0))
-		var floor_ahead = test_move(global_transform, Vector2(walk_dir * 16.0, 16.0))
+		if flip_cooldown <= 0.0:
+			var blocked_ahead = test_move(global_transform, Vector2(walk_dir * 10.0, 0.0))
+			var floor_ahead = test_move(global_transform, Vector2(walk_dir * 16.0, 16.0))
 
-		if blocked_ahead or not floor_ahead:
-			walk_dir = -walk_dir
+			if blocked_ahead or not floor_ahead:
+				walk_dir = -walk_dir
+				flip_cooldown = 0.6
 
 		anim_flip = walk_dir < 0
 

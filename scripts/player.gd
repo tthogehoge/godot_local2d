@@ -133,7 +133,7 @@ func _physics_process(delta):
 		var collision = get_slide_collision(i)
 		var other = collision.get_collider()
 
-		if other is RigidBody2D and other.get("holder") == null:
+		if other is RigidBody2D and other.get("holder") == null and absf(collision.get_normal().x) > 0.5:
 			other.apply_central_impulse(-collision.get_normal() * 40.0)
 
 	if position.y > 2000.0:
