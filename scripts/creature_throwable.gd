@@ -48,12 +48,17 @@ func _apply_data():
 	physics_material_override = material
 
 	var rectangle = RectangleShape2D.new()
-	rectangle.size = size_value
-	shape.shape = rectangle
 
 	var texture = load(_frames()[0])
 	body_sprite.texture = texture
 	body_sprite.scale = size_value / Vector2(texture.get_width(), texture.get_height())
+	# Creature sprites have large transparent margins. Match the collision shape
+	# to the opaque artwork so animals do not hit the floor or ceiling early.
+	var used_rect = texture.get_image().get_used_rect()
+	var sprite_scale = body_sprite.scale
+	rectangle.size = Vector2(used_rect.size) * sprite_scale
+	shape.position = (Vector2(used_rect.position) + Vector2(used_rect.size) * 0.5 - Vector2(texture.get_size()) * 0.5) * sprite_scale
+	shape.shape = rectangle
 	body_sprite.flip_h = anim_flip
 	_apply_anim_frame()
 
