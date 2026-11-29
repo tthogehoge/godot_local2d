@@ -5,7 +5,6 @@ extends CharacterBody2D
 @export var base_throw_speed = 900.0
 
 var facing = 1
-var downed = false
 var carried_by = null
 var thrown = false
 var default_layer = 1
@@ -35,15 +34,6 @@ func _ready():
 	body_rect.color = Color.from_hsv(float(pid % 7) / 7.0, 0.6, 0.95)
 
 
-func set_downed(value):
-	downed = value
-
-	if downed:
-		modulate = Color(0.5, 0.5, 0.6)
-	else:
-		modulate = Color.WHITE
-
-
 func _physics_process(delta):
 	if not is_multiplayer_authority():
 		return
@@ -70,20 +60,6 @@ func _physics_process(delta):
 			position = Vector2(200, 600)
 			velocity = Vector2.ZERO
 			thrown = false
-
-		return
-
-	if downed:
-		velocity.x = 0.0
-
-		if not is_on_floor():
-			velocity.y += 1400.0 * delta
-
-		move_and_slide()
-
-		if position.y > 2000.0:
-			position = Vector2(200, 600)
-			velocity = Vector2.ZERO
 
 		return
 

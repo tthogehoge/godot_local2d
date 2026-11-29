@@ -18,9 +18,6 @@ var goal_message = ""
 var stage_number = 1
 var celebrating = false
 var pending_seed = -1
-var player_hp = {}
-var downed_peers = {}
-var local_downed = false
 var gate_opened = false
 var gate_installed = 0
 
@@ -92,14 +89,8 @@ func _on_stage_generated(_start_pos, _goal_pos):
 	goal_reached = false
 	players_in_goal = {}
 	goal_message = ""
-	player_hp = {}
-	downed_peers = {}
-	local_downed = false
 	gate_opened = false
 	gate_installed = 0
-
-	for p in players.get_children():
-		p.set_downed(false)
 
 	var local_player = players.get_node_or_null(str(multiplayer.get_unique_id()))
 
@@ -248,7 +239,6 @@ func _clear_throwables():
 func _physics_process(_delta):
 	if multiplayer.is_server():
 		_server_gate_check()
-		_server_revive_check()
 
 
 func _player_near_with_item_held(x, item_id, range_value):
@@ -293,33 +283,7 @@ func _server_gate_check():
 			server_install_battery()
 
 
-func _server_revive_check():
-	for pid in downed_peers.keys():
-		var downed_player = players.get_node_or_null(str(pid))
-
-		if downed_player == null:
-			downed_peers.erase(pid)
-			continue
-
-		for item in get_tree().get_nodes_in_group("item_throwable"):
-			if item.holder == null:
-				continue
-
-			if str(item.item_data.get("id")) != "health_kit":
-				continue
-
-			if item.holder.name == str(pid):
-				continue
-
-			if item.holder.global_position.distance_to(downed_player.global_position) > 100.0:
-				continue
-
-			item.queue_free()
-			_set_downed(pid, false, 2)
-			return
-
-
-func server_explosion_damage(pos, _power):
+func server_explosion(pos, power):
 	if not multiplayer.is_server():
 		return
 
@@ -332,17 +296,13 @@ func server_explosion_damage(pos, _power):
 			_rpc_break_gate.rpc(pos)
 
 	for p in players.get_children():
-		var pid = int(str(p.name))
-
-		if p.global_position.distance_to(pos) > 170.0:
+		if p.global_position.distance_to(pos) > 200.0:
 			continue
 
-		var hp = player_hp.get(pid, 3) - 1
+		var dir = (p.global_position - pos).normalized() + Vector2(0.0, -0.6)
+		var strength = min(power * 0.35, 900.0)
 
-		if hp <= 0:
-			_set_downed(pid, true, 0)
-		else:
-			_rpc_set_hp.rpc(pid, hp)
+		p.launch_player.rpc(dir.normalized() * strength)
 
 
 func server_install_battery():
@@ -355,60 +315,6 @@ func server_install_battery():
 		_rpc_open_gate.rpc()
 	else:
 		_rpc_gate_progress.rpc(gate_installed)
-
-
-func server_revive_player(pid):
-	if not multiplayer.is_server():
-		return
-
-	if downed_peers.has(pid):
-		_set_downed(pid, false, 2)
-
-
-func _set_downed(pid, downed_value, recover_hp):
-	if downed_value:
-		if downed_peers.has(pid):
-			return
-
-		downed_peers[pid] = true
-		_rpc_set_downed.rpc(pid, true)
-		_rpc_set_hp.rpc(pid, 0)
-		_auto_recover(pid)
-		return
-
-	downed_peers.erase(pid)
-	player_hp[pid] = recover_hp
-	_rpc_set_downed.rpc(pid, false)
-	_rpc_set_hp.rpc(pid, recover_hp)
-
-
-func _auto_recover(pid):
-	await get_tree().create_timer(6.0).timeout
-
-	if not downed_peers.has(pid):
-		return
-
-	_set_downed(pid, false, 1)
-
-
-@rpc("authority", "call_local", "reliable")
-func _rpc_set_hp(peer_id, hp):
-	player_hp[peer_id] = hp
-
-	if peer_id == multiplayer.get_unique_id():
-		_refresh_hud()
-
-
-@rpc("authority", "call_local", "reliable")
-func _rpc_set_downed(peer_id, downed_value):
-	var player = players.get_node_or_null(str(peer_id))
-
-	if player != null:
-		player.set_downed(downed_value)
-
-	if peer_id == multiplayer.get_unique_id():
-		local_downed = downed_value
-		_refresh_hud()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -522,14 +428,6 @@ func _refresh_hud():
 	if goal_message != "":
 		text += goal_message + "\n"
 
-	var my_pid = multiplayer.get_unique_id()
-	var my_hp = player_hp.get(my_pid, 3)
-	var hp_text = "HP %d" % my_hp
-
-	if local_downed:
-		hp_text += "  [DOWN] 待ってるか回復キットで蘇生"
-
-	text += "HP: %s" % hp_text
 	hud_label.text = text
 
 

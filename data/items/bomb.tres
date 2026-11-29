@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = &"bomb"
 display_name = "爆弾"
-description = "壊れる壁を破壊する。"
+description = "周囲を吹き飛ばす。壊れる壁を破壊する。"
 color = Color(0.9, 0.5, 0.2, 1)
 max_stack = 3
 explosion_power = 2200.0

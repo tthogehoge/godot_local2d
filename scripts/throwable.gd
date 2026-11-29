@@ -133,5 +133,5 @@ func _explode(power):
 
 	var scene = get_tree().current_scene
 
-	if scene != null and scene.has_method("server_explosion_damage"):
-		scene.server_explosion_damage(global_position, power)
+	if scene != null and scene.has_method("server_explosion"):
+		scene.server_explosion(global_position, power)

@@ -108,14 +108,6 @@ func _on_body_entered(body):
 
 		return
 
-	if item_id == "health_kit":
-		if body != null and body.is_in_group("player") and body.downed:
-			consumed = true
-			scene.server_revive_player(int(str(body.name)))
-			queue_free()
-
-		return
-
 
 func _explode(power):
 	var space = get_world_2d().direct_space_state
@@ -143,7 +135,7 @@ func _explode(power):
 
 	var scene = get_tree().current_scene
 
-	if scene != null and scene.has_method("server_explosion_damage"):
-		scene.server_explosion_damage(global_position, power)
+	if scene != null and scene.has_method("server_explosion"):
+		scene.server_explosion(global_position, power)
 
 	queue_free()

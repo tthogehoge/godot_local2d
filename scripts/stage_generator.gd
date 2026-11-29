@@ -119,7 +119,6 @@ func _generate_room(room_index):
 
 	if kind == "start":
 		_platform(r0 + 7, 8, 5)
-		_add_item("health_kit", Vector2i(r0 + 9, 7))
 		_add_throwable("crate", Vector2i(r0 + 5, 9))
 
 	elif kind == "goal":
