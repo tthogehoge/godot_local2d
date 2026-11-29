@@ -4,7 +4,7 @@ const PLAYER_SCENE = preload("res://scenes/player.tscn")
 const THROWABLE_SCENE = preload("res://scenes/throwable.tscn")
 const ITEM_THROWABLE_SCENE = preload("res://scenes/item_throwable.tscn")
 const CREATURE_SCENE = preload("res://scenes/creature_throwable.tscn")
-const CREATURE_IDS = ["chicken", "pig", "rabbit", "duck"]
+const CREATURE_IDS = ["bird", "boar", "bunny", "deer"]
 
 @onready var players = $Players
 @onready var player_spawner = $PlayerSpawner

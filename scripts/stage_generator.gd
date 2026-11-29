@@ -14,8 +14,8 @@ const MACHINE_TEXTURE = preload("res://assets/sprites/boxWarning.png")
 const BREAKABLE_TEXTURE = preload("res://assets/sprites/boxExplosive.png")
 const GOAL_FLAG_TEXTURE = preload("res://assets/sprites/flagGreen2.png")
 
-const CREATURE_SPECIES = ["pig", "rabbit", "duck"]
-const FLYER_SPECIES = ["chicken"]
+const CREATURE_SPECIES = ["boar", "bunny", "deer"]
+const FLYER_SPECIES = ["bird"]
 
 @export var room_count = 6
 

@@ -1,10 +1,10 @@
 extends "res://scripts/throwable.gd"
 
 const CREATURE_FRAMES = {
-	&"chicken": ["res://assets/sprites/chicken_fly0.png", "res://assets/sprites/chicken_fly1.png", "res://assets/sprites/chicken_fly2.png", "res://assets/sprites/chicken_fly3.png"],
-	&"pig": ["res://assets/sprites/pig_walk0.png", "res://assets/sprites/pig_walk1.png", "res://assets/sprites/pig_walk2.png", "res://assets/sprites/pig_walk3.png", "res://assets/sprites/pig_walk4.png", "res://assets/sprites/pig_walk5.png"],
-	&"rabbit": ["res://assets/sprites/rabbit_walk0.png", "res://assets/sprites/rabbit_walk1.png", "res://assets/sprites/rabbit_walk2.png", "res://assets/sprites/rabbit_walk3.png", "res://assets/sprites/rabbit_walk4.png", "res://assets/sprites/rabbit_walk5.png"],
-	&"duck": ["res://assets/sprites/duck_walk0.png", "res://assets/sprites/duck_walk1.png", "res://assets/sprites/duck_walk2.png", "res://assets/sprites/duck_walk3.png", "res://assets/sprites/duck_walk4.png", "res://assets/sprites/duck_walk5.png"],
+	&"bird": ["res://assets/sprites/bird_fly0.png", "res://assets/sprites/bird_fly1.png", "res://assets/sprites/bird_fly2.png", "res://assets/sprites/bird_fly3.png"],
+	&"boar": ["res://assets/sprites/boar_walk0.png", "res://assets/sprites/boar_walk1.png", "res://assets/sprites/boar_walk2.png", "res://assets/sprites/boar_walk3.png"],
+	&"bunny": ["res://assets/sprites/bunny_walk0.png", "res://assets/sprites/bunny_walk1.png", "res://assets/sprites/bunny_walk2.png", "res://assets/sprites/bunny_walk3.png"],
+	&"deer": ["res://assets/sprites/deer_walk0.png", "res://assets/sprites/deer_walk1.png", "res://assets/sprites/deer_walk2.png", "res://assets/sprites/deer_walk3.png"],
 }
 
 const FLYER_GRAVITY_SCALE = 0.2
@@ -33,7 +33,7 @@ var anim_flip = false:
 
 
 func _frames():
-	return CREATURE_FRAMES.get(data.get("id") if data != null else &"chicken", CREATURE_FRAMES[&"chicken"])
+	return CREATURE_FRAMES.get(data.get("id") if data != null else &"bird", CREATURE_FRAMES[&"bird"])
 
 
 func _apply_data():
@@ -112,7 +112,7 @@ func _walk(delta):
 		if blocked_ahead or not floor_ahead:
 			walk_dir = -walk_dir
 
-		anim_flip = walk_dir > 0
+		anim_flip = walk_dir < 0
 
 
 func _fly(delta):
@@ -130,4 +130,4 @@ func _fly(delta):
 		walk_dir = -1
 
 	linear_velocity = Vector2(walk_dir * data.get("walk_speed"), sin(fly_time * FLYER_FREQUENCY) * FLYER_AMPLITUDE)
-	anim_flip = walk_dir > 0
+	anim_flip = walk_dir < 0

@@ -12,7 +12,8 @@ var default_mask = 2
 
 const CARRY_OFFSET = Vector2(0.0, -76.0)
 const PLAYER_THROW_SPEED = 820.0
-const WALK_FRAMES = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7"]
+const IDLE_FRAMES = ["idle0", "idle1", "idle2", "idle3"]
+const WALK_FRAMES = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5"]
 
 @onready var pickup_area = $PickupArea
 @onready var body_sprite = $Body
@@ -74,7 +75,7 @@ func _process(delta):
 	elif absf(velocity.x) > 10.0:
 		_set_texture(WALK_FRAMES[int(anim_time * 10.0) % WALK_FRAMES.size()])
 	else:
-		_set_texture("idle")
+		_set_texture(IDLE_FRAMES[int(anim_time * 4.0) % IDLE_FRAMES.size()])
 
 	if absf(velocity.x) > 10.0 and not (game != null and game.get("celebrating") == true):
 		body_sprite.flip_h = velocity.x < 0.0

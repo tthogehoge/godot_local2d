@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ThrowableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/throwable_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bird"
+display_name = "小鳥"
+size = Vector2(36, 24)
+mass = 0.45
+bounce = 0.2
+friction = 0.6
+angular_damp = 8.0
+throw_power_multiplier = 1.3
+creature_type = "flyer"
+walk_speed = 110
