@@ -167,7 +167,18 @@ func _on_body_entered(body):
 
 
 func _respawn():
-	global_position = spawn_position
+	var scene = get_tree().current_scene
+
+	if spawn_position.y < 200.0 and scene != null and scene.has_method("random_drop_position"):
+		var pos = scene.random_drop_position()
+
+		if pos != Vector2.INF:
+			global_position = pos
+		else:
+			global_position = spawn_position
+	else:
+		global_position = spawn_position
+
 	linear_velocity = Vector2.ZERO
 	rotation = 0.0
 	last_speed = 0.0

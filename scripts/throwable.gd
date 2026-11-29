@@ -77,7 +77,14 @@ func _physics_process(delta):
 				last_thrower = null
 
 		if multiplayer.is_server() and position.y > 1400.0:
-			global_position = spawn_position
+			var scene = get_tree().current_scene
+
+			if spawn_position.y < 200.0 and scene != null and scene.has_method("random_drop_position"):
+				var pos = scene.random_drop_position()
+				global_position = pos if pos != Vector2.INF else spawn_position
+			else:
+				global_position = spawn_position
+
 			linear_velocity = Vector2.ZERO
 			rotation = 0.0
 			last_speed = 0.0

@@ -26,7 +26,7 @@ var random_drop_timer = 6.0
 
 const ITEM_DROP_INTERVAL = 15.0
 const RANDOM_DROP_INTERVAL = 6.0
-const ITEM_DROP_HEIGHT = -44.0
+const ITEM_DROP_HEIGHT = 4.0
 const MAX_THROWABLES = 50
 const RANDOM_DROP_POOL = [
 	"crate", "crate", "crate",
@@ -455,7 +455,7 @@ func _process(delta):
 			_spawn_random_drop()
 
 
-func _random_drop_position():
+func random_drop_position():
 	var living_players = get_tree().get_nodes_in_group("player").filter(func(p): return p.carried_by == null)
 
 	if living_players.is_empty():
@@ -472,7 +472,7 @@ func _spawn_random_drop():
 	if get_tree().get_nodes_in_group("throwable").size() >= MAX_THROWABLES:
 		return
 
-	var pos = _random_drop_position()
+	var pos = random_drop_position()
 
 	if pos == Vector2.INF:
 		return
@@ -504,7 +504,7 @@ func _drop_missing_required_item():
 	if missing <= 0:
 		return
 
-	var pos = _random_drop_position()
+	var pos = random_drop_position()
 
 	if pos == Vector2.INF:
 		return
