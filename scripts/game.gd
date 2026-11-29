@@ -22,9 +22,20 @@ var pending_seed = -1
 var gate_opened = false
 var gate_installed = 0
 var item_drop_timer = 15.0
+var random_drop_timer = 6.0
 
 const ITEM_DROP_INTERVAL = 15.0
+const RANDOM_DROP_INTERVAL = 6.0
 const ITEM_DROP_HEIGHT = -44.0
+const MAX_THROWABLES = 50
+const RANDOM_DROP_POOL = [
+	"crate", "crate", "crate",
+	"barrel", "barrel",
+	"explosive_barrel",
+	"heavy_block",
+	"bird", "boar", "bunny", "deer",
+	"item:bomb", "item:red_key", "item:battery",
+]
 
 
 func _ready():
@@ -436,6 +447,38 @@ func _process(delta):
 			item_drop_timer = ITEM_DROP_INTERVAL
 			_drop_missing_required_item()
 
+		random_drop_timer -= delta
+
+		if random_drop_timer <= 0.0:
+			random_drop_timer = RANDOM_DROP_INTERVAL
+			_spawn_random_drop()
+
+
+func _random_drop_position():
+	var living_players = get_tree().get_nodes_in_group("player").filter(func(p): return p.carried_by == null)
+
+	if living_players.is_empty():
+		return Vector2.INF
+
+	var target = living_players[randi() % living_players.size()]
+	var gate_x = (generator.room_count - 1) * generator.ROOM_W * generator.TILE
+	var x = clampf(target.global_position.x + randf_range(-240.0, 240.0), 2.0 * generator.TILE, gate_x - 2.0 * generator.TILE)
+
+	return Vector2(x, ITEM_DROP_HEIGHT)
+
+
+func _spawn_random_drop():
+	if get_tree().get_nodes_in_group("throwable").size() >= MAX_THROWABLES:
+		return
+
+	var pos = _random_drop_position()
+
+	if pos == Vector2.INF:
+		return
+
+	var id = RANDOM_DROP_POOL[randi() % RANDOM_DROP_POOL.size()]
+	throwable_spawner.spawn({"id": id, "pos": pos})
+
 
 func _required_item_id():
 	if generator.gate_type == "machine":
@@ -460,12 +503,9 @@ func _drop_missing_required_item():
 	if missing <= 0:
 		return
 
-	var living_players = get_tree().get_nodes_in_group("player").filter(func(p): return p.carried_by == null)
+	var pos = _random_drop_position()
 
-	if living_players.is_empty():
+	if pos == Vector2.INF:
 		return
 
-	var target = living_players[randi() % living_players.size()]
-	var gate_x = (generator.room_count - 1) * generator.ROOM_W * generator.TILE
-	var x = clampf(target.global_position.x + randf_range(-240.0, 240.0), 2.0 * generator.TILE, gate_x - 2.0 * generator.TILE)
-	throwable_spawner.spawn({"id": "item:%s" % item_id, "pos": Vector2(x, ITEM_DROP_HEIGHT)})
+	throwable_spawner.spawn({"id": "item:%s" % item_id, "pos": pos})
