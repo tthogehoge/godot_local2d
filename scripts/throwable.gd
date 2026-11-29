@@ -5,6 +5,11 @@ extends RigidBody2D
 var holder = null
 var broken = false
 var last_speed: float = 0.0
+var last_velocity: Vector2 = Vector2.ZERO
+var last_thrower = null
+var throw_grace: float = 0.0
+
+const PLAYER_KNOCK_MIN_SPEED = 220.0
 
 @onready var body_rect = $Body
 @onready var shape = $CollisionShape2D
@@ -45,16 +50,24 @@ func _apply_data():
 	body_rect.color = data.get("color")
 
 
-func _physics_process(_delta):
+func _physics_process(delta):
 	if holder == null:
 		last_speed = linear_velocity.length()
+		last_velocity = linear_velocity
+
+		if throw_grace > 0.0:
+			throw_grace -= delta
+
+			if throw_grace <= 0.0:
+				last_thrower = null
+
 		return
 
 	if not is_instance_valid(holder):
 		holder = null
 		freeze = false
 		collision_layer = 4
-		collision_mask = 6
+		collision_mask = 7
 		return
 
 	var size_value = data.get("size")
@@ -78,17 +91,25 @@ func throw_item(impulse):
 	if not data.get("can_be_thrown"):
 		return
 
+	last_thrower = holder
+	throw_grace = 0.45
 	holder = null
 	freeze = false
 	collision_layer = 4
-	collision_mask = 6
+	collision_mask = 7
 
 	apply_central_impulse(impulse)
 
 
-func _on_body_entered(_body):
+func _on_body_entered(body):
 	if data == null or broken:
 		return
+
+	if body == last_thrower:
+		return
+
+	if body != null and body.is_in_group("player") and last_speed >= PLAYER_KNOCK_MIN_SPEED:
+		_knock_player(body)
 
 	if not data.get("is_fragile"):
 		return
@@ -96,6 +117,20 @@ func _on_body_entered(_body):
 	if last_speed >= data.get("break_impact_speed"):
 		broken = true
 		call_deferred("break_object")
+
+
+func _knock_player(player):
+	var dir = last_velocity
+
+	if dir.length() < 1.0:
+		dir = player.global_position - global_position
+
+	var mass_value = data.get("mass")
+	var knock_speed = clampf(last_speed * 0.8 * (0.7 + 0.3 * mass_value), 180.0, 900.0)
+	var knock = dir.normalized()
+
+	knock.y -= 0.3
+	player.launch_player.rpc(knock.normalized() * knock_speed)
 
 
 func break_object():

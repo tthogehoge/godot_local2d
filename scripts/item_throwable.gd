@@ -7,7 +7,12 @@ const ITEM_IMPACT_SPEED = 120.0
 
 var holder = null
 var last_speed: float = 0.0
+var last_velocity: Vector2 = Vector2.ZERO
+var last_thrower = null
+var throw_grace: float = 0.0
 var consumed = false
+
+const PLAYER_KNOCK_MIN_SPEED = 220.0
 
 @onready var body_rect = $Body
 @onready var shape = $CollisionShape2D
@@ -36,9 +41,17 @@ func _apply_data():
 	body_rect.color = item_data.get("color")
 
 
-func _physics_process(_delta):
+func _physics_process(delta):
 	if holder == null:
 		last_speed = linear_velocity.length()
+		last_velocity = linear_velocity
+
+		if throw_grace > 0.0:
+			throw_grace -= delta
+
+			if throw_grace <= 0.0:
+				last_thrower = null
+
 		return
 
 	if not is_instance_valid(holder):
@@ -63,6 +76,8 @@ func throw_item(impulse):
 	if holder == null:
 		return
 
+	last_thrower = holder
+	throw_grace = 0.45
 	holder = null
 	freeze = false
 	collision_layer = 4
@@ -73,6 +88,12 @@ func throw_item(impulse):
 func _on_body_entered(body):
 	if item_data == null or consumed:
 		return
+
+	if body == last_thrower:
+		return
+
+	if body != null and body.is_in_group("player") and last_speed >= PLAYER_KNOCK_MIN_SPEED:
+		_knock_player(body)
 
 	if last_speed < ITEM_IMPACT_SPEED:
 		return
@@ -107,6 +128,18 @@ func _on_body_entered(body):
 			queue_free()
 
 		return
+
+
+func _knock_player(player):
+	var dir = last_velocity
+
+	if dir.length() < 1.0:
+		dir = player.global_position - global_position
+
+	var knock = dir.normalized()
+
+	knock.y -= 0.3
+	player.launch_player.rpc(knock.normalized() * clampf(last_speed * 0.8, 180.0, 900.0))
 
 
 func _explode(power):

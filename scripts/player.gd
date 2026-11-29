@@ -82,6 +82,13 @@ func _physics_process(delta):
 
 	move_and_slide()
 
+	for i in get_slide_collision_count():
+		var collision = get_slide_collision(i)
+		var other = collision.get_collider()
+
+		if other is RigidBody2D and other.get("holder") == null:
+			other.apply_central_impulse(-collision.get_normal() * 40.0)
+
 	if position.y > 2000.0:
 		position = Vector2(200, 600)
 		velocity = Vector2.ZERO
@@ -183,6 +190,11 @@ func set_carried_by(pid):
 func launch_player(vel):
 	if not _rpc_from_server():
 		return
+
+	var held_player = _find_held_player()
+
+	if held_player != null:
+		held_player._release_carry()
 
 	_release_carry()
 	thrown = true
