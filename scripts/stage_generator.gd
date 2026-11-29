@@ -6,6 +6,14 @@ const TILE = 64
 const ROOM_W = 20
 const ROOM_H = 12
 
+const FLOOR_TEXTURE = preload("res://assets/sprites/grassMid.png")
+const WALL_TEXTURE = preload("res://assets/sprites/stoneWall.png")
+const DOOR_TEXTURE = preload("res://assets/sprites/door_closedMid.png")
+const LOCK_TEXTURE = preload("res://assets/sprites/lock_red.png")
+const MACHINE_TEXTURE = preload("res://assets/sprites/boxWarning.png")
+const BREAKABLE_TEXTURE = preload("res://assets/sprites/boxExplosive.png")
+const GOAL_FLAG_TEXTURE = preload("res://assets/sprites/flagGreen2.png")
+
 @export var room_count = 6
 
 var spawn_throwable_cb = Callable()
@@ -189,14 +197,11 @@ func _apply_grid():
 		shape_node.shape = rect
 		body.add_child(shape_node)
 
-		var visual = ColorRect.new()
-		visual.size = Vector2(TILE, TILE)
-		visual.position = Vector2(-TILE * 0.5, -TILE * 0.5)
+		var visual = Sprite2D.new()
+		var texture = WALL_TEXTURE if cell_type == StageGrid.CellType.WALL else FLOOR_TEXTURE
 
-		if cell_type == StageGrid.CellType.WALL:
-			visual.color = Color(0.2, 0.2, 0.25)
-		else:
-			visual.color = Color(0.4, 0.4, 0.46)
+		visual.texture = texture
+		visual.scale = Vector2.ONE * (float(TILE) / texture.get_width())
 
 		body.add_child(visual)
 		stage_root.add_child(body)
@@ -220,18 +225,32 @@ func _create_gate():
 	shape_node.shape = rect
 	gate_body.add_child(shape_node)
 
-	var visual = ColorRect.new()
-	visual.size = Vector2(TILE, gate_height)
-	visual.position = Vector2(-TILE * 0.5, -gate_height * 0.5)
+	var texture = BREAKABLE_TEXTURE
 
 	if gate_type == "door":
-		visual.color = Color(0.75, 0.15, 0.15, 0.9)
+		texture = DOOR_TEXTURE
 	elif gate_type == "machine":
-		visual.color = Color(0.2, 0.35, 0.6, 0.9)
-	else:
-		visual.color = Color(0.45, 0.3, 0.2, 0.9)
+		texture = MACHINE_TEXTURE
 
-	gate_body.add_child(visual)
+	for row in range(ROOM_H - 1):
+		var segment = Sprite2D.new()
+		segment.texture = texture
+		segment.scale = Vector2.ONE * (float(TILE) / texture.get_width())
+		segment.position = Vector2(0.0, -gate_height * 0.5 + row * TILE + TILE * 0.5)
+		gate_body.add_child(segment)
+
+	for row in range(ROOM_H - 1):
+		if gate_type == "door":
+			gate_body.get_child(1 + row).modulate = Color(1.0, 0.6, 0.6)
+		elif gate_type == "machine":
+			gate_body.get_child(1 + row).modulate = Color(0.6, 0.75, 1.0)
+
+	if gate_type == "door":
+		var lock = Sprite2D.new()
+		lock.texture = LOCK_TEXTURE
+		lock.scale = Vector2.ONE * (float(TILE) * 0.8 / LOCK_TEXTURE.get_width())
+		lock.position = Vector2(0.0, -gate_height * 0.5 + 3.0 * TILE)
+		gate_body.add_child(lock)
 
 	var label = Label.new()
 	label.name = "GateLabel"
@@ -262,13 +281,13 @@ func _create_goal_marker():
 	shape_node.position = Vector2(0, -TILE * 0.5)
 	area.add_child(shape_node)
 
-	var marker = ColorRect.new()
-	marker.color = Color(1.0, 0.85, 0.2, 0.8)
-	marker.size = Vector2(TILE, TILE * 2)
-	marker.position = Vector2(-TILE * 0.5, -TILE * 1.5)
-	area.add_child(marker)
+	var flag = Sprite2D.new()
+	flag.texture = GOAL_FLAG_TEXTURE
+	flag.scale = Vector2.ONE * (float(TILE) * 2.0 / flag.texture.get_height())
+	flag.position = Vector2(0.0, -TILE * 0.5)
+	area.add_child(flag)
 
 	var label = Label.new()
 	label.text = "GOAL"
-	label.position = marker.position + Vector2(8, -28)
+	label.position = Vector2(-TILE * 0.5, -TILE * 2.0 - 30)
 	area.add_child(label)

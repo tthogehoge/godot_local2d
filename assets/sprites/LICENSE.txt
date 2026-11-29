@@ -1,0 +1,7 @@
+Sprites from Kenney "Platformer Assets Base" (https://kenney.nl/assets/platformer-assets-base)
+via the shorepine/kenney GitHub mirror.
+
+License: Creative Commons Zero (CC0 1.0) — public domain, no attribution required.
+Source pack names kept in the file names (p1_*, box*, grassMid, etc.).
+
+- barrel (樽) uses boxAlt.png with a green tint because this pack has no barrel sprite.

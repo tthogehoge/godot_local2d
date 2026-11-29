@@ -13,8 +13,13 @@ var throw_grace: float = 0.0
 var consumed = false
 
 const PLAYER_KNOCK_MIN_SPEED = 220.0
+const SPRITES = {
+	&"bomb": preload("res://assets/sprites/bomb.png"),
+	&"red_key": preload("res://assets/sprites/keyRed.png"),
+	&"battery": preload("res://assets/sprites/buttonBlue_pressed.png"),
+}
 
-@onready var body_rect = $Body
+@onready var body_sprite = $Body
 @onready var shape = $CollisionShape2D
 
 
@@ -36,9 +41,10 @@ func _ready():
 
 func _apply_data():
 	shape.shape.size = Vector2(32, 32)
-	body_rect.size = Vector2(32, 32)
-	body_rect.position = Vector2(-16, -16)
-	body_rect.color = item_data.get("color")
+
+	var texture = SPRITES.get(item_data.get("id"), SPRITES[&"battery"])
+	body_sprite.texture = texture
+	body_sprite.scale = Vector2(36.0, 36.0) / Vector2(texture.get_width(), texture.get_height())
 
 
 func _physics_process(delta):

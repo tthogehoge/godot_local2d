@@ -12,9 +12,14 @@ var default_mask = 2
 
 const CARRY_OFFSET = Vector2(0.0, -76.0)
 const PLAYER_THROW_SPEED = 820.0
+const WALK_FRAMES = ["walk01", "walk03", "walk05", "walk07", "walk09", "walk11"]
 
 @onready var pickup_area = $PickupArea
-@onready var body_rect = $Body
+@onready var body_sprite = $Body
+
+var anim_time = 0.0
+var char_index = 1
+var textures = {}
 
 
 func _enter_tree():
@@ -29,9 +34,29 @@ func _ready():
 	default_layer = collision_layer
 	default_mask = collision_mask
 
-	body_rect.size = Vector2(36, 56)
-	body_rect.position = Vector2(-18, -28)
-	body_rect.color = Color.from_hsv(float(pid % 7) / 7.0, 0.6, 0.95)
+	char_index = (pid - 1) % 3 + 1
+	_set_texture("stand")
+
+
+func _set_texture(kind):
+	if not textures.has(kind):
+		textures[kind] = load("res://assets/sprites/p%d_%s.png" % [char_index, kind])
+
+	body_sprite.texture = textures[kind]
+
+
+func _process(delta):
+	anim_time += delta
+
+	if not is_on_floor():
+		_set_texture("jump")
+	elif absf(velocity.x) > 10.0:
+		_set_texture(WALK_FRAMES[int(anim_time * 10.0) % WALK_FRAMES.size()])
+	else:
+		_set_texture("stand")
+
+	if absf(velocity.x) > 10.0:
+		body_sprite.flip_h = velocity.x < 0.0
 
 
 func _physics_process(delta):
