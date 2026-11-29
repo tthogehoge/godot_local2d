@@ -143,6 +143,7 @@ func _chase():
 
 
 func _knock_player(player):
+	super._knock_player(player)
 	target_player = player
 
 
