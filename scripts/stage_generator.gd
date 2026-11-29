@@ -28,6 +28,7 @@ var goal_position = Vector2.ZERO
 var gate_type = "door"
 var item_requests = []
 var throwable_requests = []
+var stage_number = 1
 
 
 func generate(seed_value, is_server):
@@ -278,12 +279,19 @@ func _create_gate():
 			gate_body.get_child(1 + row).modulate = Color(0.6, 0.75, 1.0)
 
 	if gate_type == "door":
-		var lock = Sprite2D.new()
-		lock.name = "GateLock"
-		lock.texture = LOCK_TEXTURE
-		lock.scale = Vector2.ONE * (float(TILE) * 0.8 / LOCK_TEXTURE.get_width())
-		lock.position = Vector2(0.0, -gate_height * 0.5 + gate_top_offset + 3.0 * TILE)
-		gate_body.add_child(lock)
+		var lock_count = clampi(7 - stage_number, 1, 6)
+		var top_y = 160.0
+		var bottom_y = 608.0
+		var spacing = (bottom_y - top_y) / maxf(float(lock_count) - 1.0, 1.0)
+
+		for i in lock_count:
+			var lock = Sprite2D.new()
+			lock.name = "GateLock" + str(i)
+			lock.add_to_group("gate_lock")
+			lock.texture = LOCK_TEXTURE
+			lock.scale = Vector2.ONE * (float(TILE) * 0.8 / LOCK_TEXTURE.get_width())
+			lock.position = Vector2(0.0, top_y + i * spacing - gate_body.position.y)
+			gate_body.add_child(lock)
 
 	var label = Label.new()
 	label.name = "GateLabel"

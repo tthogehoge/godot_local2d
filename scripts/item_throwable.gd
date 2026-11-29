@@ -152,12 +152,12 @@ func _on_body_entered(body):
 
 	if item_id == "red_key":
 		if body != null and body.is_in_group("goal_gate") and scene.generator.gate_type == "door":
-			var lock = body.get_node_or_null("GateLock")
-
-			if lock != null and global_position.distance_to(lock.global_position) < 70.0:
-				consumed = true
-				scene._rpc_open_gate.rpc()
-				queue_free()
+			for lock in body.get_children():
+				if lock.is_in_group("gate_lock") and global_position.distance_to(lock.global_position) < 70.0:
+					consumed = true
+					scene._rpc_open_gate.rpc()
+					queue_free()
+					break
 
 		return
 

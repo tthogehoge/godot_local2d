@@ -47,6 +47,7 @@ func _ready():
 	if multiplayer.is_server():
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 		stage_seed = randi()
+		generator.stage_number = stage_number
 		generator.generate(stage_seed, true)
 		_spawn_player(1)
 	else:
@@ -86,6 +87,7 @@ func _receive_seed(new_seed, new_stage_number):
 		pending_seed = new_seed
 		return
 
+	generator.stage_number = stage_number
 	generator.generate(new_seed, false)
 
 
@@ -153,6 +155,7 @@ func _rpc_goal_reached():
 		stage_seed = randi()
 		pending_seed = -1
 		_clear_throwables()
+		generator.stage_number = stage_number
 		generator.generate(stage_seed, true)
 
 		for peer_id in multiplayer.get_peers():
@@ -161,6 +164,7 @@ func _rpc_goal_reached():
 		celebrating = false
 
 		if pending_seed >= 0:
+			generator.stage_number = stage_number
 			generator.generate(pending_seed, false)
 			pending_seed = -1
 
@@ -266,11 +270,13 @@ func _server_gate_check():
 
 	if generator.gate_type == "door":
 		var key = _player_near_with_item_held(gate.global_position.x, "red_key", 100.0)
-		var lock = gate.get_node_or_null("GateLock")
 
-		if key != null and lock != null and key.global_position.distance_to(lock.global_position) < 120.0:
-			key.queue_free()
-			_rpc_open_gate.rpc()
+		if key != null:
+			for lock in gate.get_children():
+				if lock.is_in_group("gate_lock") and key.global_position.distance_to(lock.global_position) < 120.0:
+					key.queue_free()
+					_rpc_open_gate.rpc()
+					break
 
 		return
 
