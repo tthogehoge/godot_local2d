@@ -219,11 +219,13 @@ func _apply_grid():
 
 func _create_gate():
 	var gate_x = (room_count - 1) * ROOM_W
-	var gate_height = (ROOM_H - 1) * TILE
+	var gate_rows = ROOM_H + 2
+	var gate_height = gate_rows * TILE
+	var gate_top_offset = 2 * TILE
 
 	var gate_body = StaticBody2D.new()
 	gate_body.name = "GoalGate"
-	gate_body.position = Vector2(gate_x * TILE + TILE * 0.5, gate_height * 0.5)
+	gate_body.position = Vector2(gate_x * TILE + TILE * 0.5, gate_height * 0.5 - gate_top_offset)
 	gate_body.collision_layer = 2
 	gate_body.collision_mask = 0
 	gate_body.add_to_group("goal_gate")
@@ -242,14 +244,14 @@ func _create_gate():
 	elif gate_type == "machine":
 		texture = MACHINE_TEXTURE
 
-	for row in range(ROOM_H - 1):
+	for row in range(gate_rows):
 		var segment = Sprite2D.new()
 		segment.texture = texture
 		segment.scale = Vector2.ONE * (float(TILE) / texture.get_width())
 		segment.position = Vector2(0.0, -gate_height * 0.5 + row * TILE + TILE * 0.5)
 		gate_body.add_child(segment)
 
-	for row in range(ROOM_H - 1):
+	for row in range(gate_rows):
 		if gate_type == "door":
 			gate_body.get_child(1 + row).modulate = Color(1.0, 0.6, 0.6)
 		elif gate_type == "machine":
@@ -259,7 +261,7 @@ func _create_gate():
 		var lock = Sprite2D.new()
 		lock.texture = LOCK_TEXTURE
 		lock.scale = Vector2.ONE * (float(TILE) * 0.8 / LOCK_TEXTURE.get_width())
-		lock.position = Vector2(0.0, -gate_height * 0.5 + 3.0 * TILE)
+		lock.position = Vector2(0.0, -gate_height * 0.5 + 5.0 * TILE)
 		gate_body.add_child(lock)
 
 	var label = Label.new()
@@ -272,7 +274,7 @@ func _create_gate():
 	else:
 		label.text = "破壊可能"
 
-	label.position = Vector2(-TILE * 0.5, -gate_height * 0.5 - 30)
+	label.position = Vector2(-TILE * 0.5, -gate_height * 0.5 + gate_top_offset - 30)
 	gate_body.add_child(label)
 
 
