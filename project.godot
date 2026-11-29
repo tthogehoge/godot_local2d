@@ -16,6 +16,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="LAN Coop Throw Game"
 run/main_scene="res://ui/lobby.tscn"
+config/icon="res://icon.svg"
 config/features=PackedStringArray("4.7")
 
 [autoload]

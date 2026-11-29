@@ -14,6 +14,7 @@ const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
 const PORT = 7777
 const MAX_PLAYERS = 4
 const GAME_SCENE = "res://main.tscn"
+const IS_WEB = OS.has_feature("web")
 
 
 func _ready():
@@ -25,6 +26,12 @@ func _ready():
 
 	for i in range(char_buttons.size()):
 		char_buttons[i].pressed.connect(_on_char_pressed.bind(i + 1))
+
+	if IS_WEB:
+		host_button.visible = false
+		search_button.visible = false
+		host_list.visible = false
+		status_label.text = "ブラウザ版: PCでホストを開始して、IPを入力して参加してください"
 
 	_refresh_char_buttons()
 
@@ -63,8 +70,8 @@ func _on_host_selected(index):
 
 
 func _on_host_pressed():
-	var peer = ENetMultiplayerPeer.new()
-	var error = peer.create_server(PORT, MAX_PLAYERS)
+	var peer = WebSocketMultiplayerPeer.new()
+	var error = peer.create_server(PORT)
 
 	if error != OK:
 		status_label.text = "ホスト開始に失敗しました (%d)" % error
@@ -82,8 +89,9 @@ func _on_join_pressed():
 		status_label.text = "ホストを選択するかIPを入力してください"
 		return
 
-	var peer = ENetMultiplayerPeer.new()
-	var error = peer.create_client(ip, PORT)
+	var peer = WebSocketMultiplayerPeer.new()
+	var url = "ws://%s:%d" % [ip, PORT]
+	var error = peer.create_client(url)
 
 	if error != OK:
 		status_label.text = "接続に失敗しました (%d)" % error
