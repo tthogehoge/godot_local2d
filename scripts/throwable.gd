@@ -93,6 +93,7 @@ func _physics_process(delta):
 			rotation = 0.0
 			last_speed = 0.0
 			last_velocity = Vector2.ZERO
+			settle_grace = 1.5
 
 		return
 

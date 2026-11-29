@@ -463,9 +463,17 @@ func random_drop_position():
 
 	var target = living_players[randi() % living_players.size()]
 	var gate_x = (generator.room_count - 1) * generator.ROOM_W * generator.TILE
-	var x = clampf(target.global_position.x + randf_range(-240.0, 240.0), 2.0 * generator.TILE, gate_x - 2.0 * generator.TILE)
+	var space = get_world_2d().direct_space_state
 
-	return Vector2(x, ITEM_DROP_HEIGHT)
+	for i in 5:
+		var x = clampf(target.global_position.x + randf_range(-240.0, 240.0), 2.0 * generator.TILE, gate_x - 2.0 * generator.TILE)
+		var query = PhysicsRayQueryParameters2D.create(Vector2(x, -32.0), Vector2(x, 960.0), 2)
+		var hit = space.intersect_ray(query)
+
+		if hit:
+			return Vector2(x, hit.position.y - 72.0)
+
+	return Vector2(clampf(target.global_position.x, 2.0 * generator.TILE, gate_x - 2.0 * generator.TILE), ITEM_DROP_HEIGHT)
 
 
 func _spawn_random_drop():

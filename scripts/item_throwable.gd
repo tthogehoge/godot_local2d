@@ -188,6 +188,7 @@ func _respawn():
 	last_speed = 0.0
 	last_velocity = Vector2.ZERO
 	idle_time = 0.0
+	settle_grace = 1.5
 
 
 func _knock_player(player):
