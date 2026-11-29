@@ -13,7 +13,6 @@ const ITEM_THROWABLE_SCENE = preload("res://scenes/item_throwable.tscn")
 
 var stage_seed = 0
 var goal_reached = false
-var players_in_goal = {}
 var goal_message = ""
 var stage_number = 1
 var celebrating = false
@@ -87,7 +86,6 @@ func _on_stage_generated(_start_pos, _goal_pos):
 	celebrating = false
 	pending_seed = -1
 	goal_reached = false
-	players_in_goal = {}
 	goal_message = ""
 	gate_opened = false
 	gate_installed = 0
@@ -100,43 +98,25 @@ func _on_stage_generated(_start_pos, _goal_pos):
 
 	_refresh_hud()
 
-	var area = generator.get_node_or_null("GeneratedStage/GoalArea")
 
-	if area != null:
-		area.body_entered.connect(_on_goal_body_entered)
-		area.body_exited.connect(_on_goal_body_exited)
-
-
-func _on_goal_body_entered(body):
-	if goal_reached or not multiplayer.is_server():
+func _server_goal_check():
+	if goal_reached or players.get_child_count() == 0:
 		return
 
-	if not body.is_in_group("player"):
-		return
+	var floor_y = generator.goal_position.y + generator.TILE * 0.5
+	var in_goal = 0
 
-	# ステージ再生成直後、物理判定が旧位置のままの残像イベントを棄却する
-	if body.global_position.distance_to(generator.goal_position) > 100.0:
-		return
+	for p in players.get_children():
+		var dx = abs(p.global_position.x - generator.goal_position.x)
+		var dy = floor_y - p.global_position.y
 
-	players_in_goal[body.name] = true
-	_check_goal()
+		# ゴール列の x かつ床から上 6 タイル以内なら、物の上に乗っていてもゴール扱い
+		if dx <= generator.TILE * 0.75 and dy >= -20.0 and dy <= generator.TILE * 6.0:
+			in_goal += 1
 
-
-func _on_goal_body_exited(body):
-	if goal_reached or not multiplayer.is_server():
-		return
-
-	players_in_goal.erase(body.name)
-
-
-func _check_goal():
-	var total = players.get_child_count()
-
-	if total == 0 or players_in_goal.size() < total:
-		return
-
-	goal_reached = true
-	_rpc_goal_reached.rpc()
+	if in_goal >= players.get_child_count():
+		goal_reached = true
+		_rpc_goal_reached.rpc()
 
 
 @rpc("authority", "call_local", "reliable")
@@ -239,6 +219,7 @@ func _clear_throwables():
 func _physics_process(_delta):
 	if multiplayer.is_server():
 		_server_gate_check()
+		_server_goal_check()
 
 
 func _player_near_with_item_held(x, item_id, range_value):
@@ -396,7 +377,6 @@ func _spawn_explosion_effect(pos):
 
 
 func _on_peer_disconnected(peer_id):
-	players_in_goal.erase(str(peer_id))
 	var player = players.get_node_or_null(str(peer_id))
 
 	if player != null:
