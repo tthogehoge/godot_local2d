@@ -47,6 +47,8 @@ func generate(seed_value, is_server):
 	stage_root.name = "GeneratedStage"
 	add_child(stage_root)
 
+	_create_ceiling()
+
 	for x in range(grid.width):
 		grid.set_cell(Vector2i(x, ROOM_H - 1), StageGrid.CellType.FLOOR)
 
@@ -217,11 +219,29 @@ func _apply_grid():
 		stage_root.add_child(body)
 
 
+func _create_ceiling():
+	var width = room_count * ROOM_W * TILE + 8 * TILE
+
+	var ceiling = StaticBody2D.new()
+	ceiling.name = "StageCeiling"
+	ceiling.position = Vector2(width * 0.5 - 4 * TILE, -3 * TILE)
+	ceiling.collision_layer = 2
+	ceiling.collision_mask = 0
+
+	var shape_node = CollisionShape2D.new()
+	var rect = RectangleShape2D.new()
+	rect.size = Vector2(width, 4 * TILE)
+	shape_node.shape = rect
+	ceiling.add_child(shape_node)
+
+	stage_root.add_child(ceiling)
+
+
 func _create_gate():
 	var gate_x = (room_count - 1) * ROOM_W
-	var gate_rows = ROOM_H + 2
+	var gate_top_offset = 12 * TILE
+	var gate_rows = ROOM_H + 12
 	var gate_height = gate_rows * TILE
-	var gate_top_offset = 2 * TILE
 
 	var gate_body = StaticBody2D.new()
 	gate_body.name = "GoalGate"
@@ -261,7 +281,7 @@ func _create_gate():
 		var lock = Sprite2D.new()
 		lock.texture = LOCK_TEXTURE
 		lock.scale = Vector2.ONE * (float(TILE) * 0.8 / LOCK_TEXTURE.get_width())
-		lock.position = Vector2(0.0, -gate_height * 0.5 + 5.0 * TILE)
+		lock.position = Vector2(0.0, -gate_height * 0.5 + gate_top_offset + 3.0 * TILE)
 		gate_body.add_child(lock)
 
 	var label = Label.new()
