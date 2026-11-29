@@ -14,3 +14,5 @@ extends Resource
 @export var is_fragile: bool = false
 @export var break_impact_speed: float = 700.0
 @export var explosion_power: float = 0.0
+@export var creature_type: String = ""
+@export var walk_speed: float = 80.0

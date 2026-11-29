@@ -22,6 +22,7 @@ config/features=PackedStringArray("4.7")
 
 InputSetup="*res://scripts/input_setup.gd"
 Discovery="*res://scripts/host_discovery.gd"
+PlayerSettings="*res://scripts/player_settings.gd"
 
 [display]
 

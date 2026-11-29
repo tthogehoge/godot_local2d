@@ -18,7 +18,18 @@ const WALK_FRAMES = ["walk01", "walk03", "walk05", "walk07", "walk09", "walk11"]
 @onready var body_sprite = $Body
 
 var anim_time = 0.0
-var char_index = 1
+var char_index = 1:
+	set(value):
+		var clamped = clampi(value, 1, 3)
+
+		if char_index == clamped and not textures.is_empty():
+			return
+
+		char_index = clamped
+		textures.clear()
+
+		if body_sprite != null:
+			_set_texture("stand")
 var textures = {}
 
 
@@ -34,7 +45,9 @@ func _ready():
 	default_layer = collision_layer
 	default_mask = collision_mask
 
-	char_index = (pid - 1) % 3 + 1
+	if is_multiplayer_authority():
+		char_index = PlayerSettings.char_index
+
 	_set_texture("stand")
 
 

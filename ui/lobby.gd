@@ -6,6 +6,10 @@ extends Control
 @onready var host_button = %HostButton
 @onready var join_button = %JoinButton
 @onready var status_label = %StatusLabel
+@onready var char_buttons = [%Char1, %Char2, %Char3]
+
+const SELECTED_COLOR = Color(1.0, 0.85, 0.2)
+const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
 
 const PORT = 7777
 const MAX_PLAYERS = 4
@@ -18,6 +22,21 @@ func _ready():
 	host_button.pressed.connect(_on_host_pressed)
 	join_button.pressed.connect(_on_join_pressed)
 	Discovery.host_found.connect(_on_host_found)
+
+	for i in range(char_buttons.size()):
+		char_buttons[i].pressed.connect(_on_char_pressed.bind(i + 1))
+
+	_refresh_char_buttons()
+
+
+func _on_char_pressed(index):
+	PlayerSettings.char_index = index
+	_refresh_char_buttons()
+
+
+func _refresh_char_buttons():
+	for i in range(char_buttons.size()):
+		char_buttons[i].modulate = SELECTED_COLOR if i + 1 == PlayerSettings.char_index else DESELECTED_COLOR
 
 
 func _exit_tree():

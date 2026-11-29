@@ -3,6 +3,8 @@ extends Node2D
 const PLAYER_SCENE = preload("res://scenes/player.tscn")
 const THROWABLE_SCENE = preload("res://scenes/throwable.tscn")
 const ITEM_THROWABLE_SCENE = preload("res://scenes/item_throwable.tscn")
+const CREATURE_SCENE = preload("res://scenes/creature_throwable.tscn")
+const CREATURE_IDS = ["chicken", "pig", "rabbit", "duck"]
 
 @onready var players = $Players
 @onready var player_spawner = $PlayerSpawner
@@ -395,6 +397,12 @@ func _spawn_throwable_custom(info):
 		item.item_data = load("res://data/items/%s.tres" % id.trim_prefix("item:"))
 		item.position = info["pos"]
 		return item
+
+	if id in CREATURE_IDS:
+		var creature = CREATURE_SCENE.instantiate()
+		creature.data = load("res://data/throwables/%s.tres" % id)
+		creature.position = info["pos"]
+		return creature
 
 	var item = THROWABLE_SCENE.instantiate()
 	item.data = load("res://data/throwables/%s.tres" % id)

@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/lobby.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p1_stand.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p2_stand.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p3_stand.png" id="4"]
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
@@ -30,6 +33,35 @@ theme_override_constants/separation = 14
 layout_mode = 2
 text = "LAN Coop Throw Game"
 horizontal_alignment = 1
+
+[node name="CharLabel" type="Label" parent="VBoxContainer"]
+layout_mode = 2
+text = "キャラクター"
+horizontal_alignment = 1
+
+[node name="CharRow" type="HBoxContainer" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 24
+
+[node name="Char1" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("2")
+
+[node name="Char2" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("3")
+
+[node name="Char3" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("4")
 
 [node name="SearchButton" type="Button" parent="VBoxContainer"]
 unique_name_in_owner = true
