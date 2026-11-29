@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ThrowableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/throwable_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"crate"
+display_name = "木箱"
+color = Color(0.78, 0.55, 0.25, 1)
+size = Vector2(52, 52)
+mass = 1.2
+bounce = 0.18
+friction = 0.85
+throw_power_multiplier = 1.0
+is_fragile = false
+break_impact_speed = 700.0
+explosion_power = 0.0

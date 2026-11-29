@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ThrowableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/throwable_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barrel"
+display_name = "樽"
+color = Color(0.35, 0.65, 0.3, 1)
+size = Vector2(44, 60)
+mass = 0.55
+bounce = 0.45
+friction = 0.55
+throw_power_multiplier = 1.35
+is_fragile = true
+break_impact_speed = 750.0
+explosion_power = 0.0

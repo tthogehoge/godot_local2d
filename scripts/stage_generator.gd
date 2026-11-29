@@ -1,0 +1,220 @@
+extends Node2D
+
+signal stage_generated(start_pos, goal_pos)
+
+const TILE = 64
+const ROOM_W = 20
+const ROOM_H = 12
+
+const ITEM_SCENE = preload("res://scenes/item_pickup.tscn")
+const ITEM_DEFS = {
+	"health_kit": preload("res://data/items/health_kit.tres"),
+	"red_key": preload("res://data/items/red_key.tres"),
+	"bomb": preload("res://data/items/bomb.tres"),
+	"battery": preload("res://data/items/battery.tres"),
+}
+
+@export var room_count = 6
+
+var spawn_throwable_cb = Callable()
+var rng = RandomNumberGenerator.new()
+var grid = null
+var stage_root = null
+var start_position = Vector2.ZERO
+var goal_position = Vector2.ZERO
+var item_requests = []
+var throwable_requests = []
+
+
+func generate(seed_value, is_server):
+	var old = get_node_or_null("GeneratedStage")
+
+	if old != null:
+		old.name = "OldStage"
+		old.queue_free()
+
+	rng.seed = seed_value
+	grid = StageGrid.new(room_count * ROOM_W, ROOM_H)
+	item_requests = []
+	throwable_requests = []
+
+	stage_root = Node2D.new()
+	stage_root.name = "GeneratedStage"
+	add_child(stage_root)
+
+	for x in range(grid.width):
+		grid.set_cell(Vector2i(x, ROOM_H - 1), StageGrid.CellType.FLOOR)
+
+	for y in range(ROOM_H - 1):
+		grid.set_cell(Vector2i(0, y), StageGrid.CellType.WALL)
+		grid.set_cell(Vector2i(grid.width - 1, y), StageGrid.CellType.WALL)
+
+	for room_index in range(room_count):
+		_generate_room(room_index)
+
+	var start_cell = Vector2i(2, ROOM_H - 2)
+	var goal_cell = Vector2i((room_count - 1) * ROOM_W + 17, ROOM_H - 2)
+
+	var required = [goal_cell]
+
+	for request in item_requests:
+		required.append(request[1])
+
+	var ok = StageFixer.ensure_reachable(grid, start_cell, required)
+
+	if not ok:
+		BruteForceFixer.guarantee_completion(grid, start_cell, goal_cell, required)
+
+	start_position = _center(start_cell)
+	goal_position = _center(goal_cell)
+
+	_apply_grid()
+	_create_items()
+	_create_goal_marker()
+
+	if is_server and spawn_throwable_cb.is_valid():
+		for request in throwable_requests:
+			spawn_throwable_cb.call(request[0], request[1])
+
+	stage_generated.emit(start_position, goal_position)
+
+
+func _center(cell):
+	return Vector2(cell.x * TILE + TILE * 0.5, cell.y * TILE + TILE * 0.5)
+
+
+func _platform(x, y, width):
+	for i in range(width):
+		var cell = Vector2i(x + i, y)
+
+		if grid.is_in_bounds(cell):
+			grid.set_cell(cell, StageGrid.CellType.FLOOR)
+
+
+func _add_throwable(id, cell):
+	throwable_requests.append([id, _center(cell)])
+
+
+func _add_item(id, cell):
+	item_requests.append([id, cell])
+
+
+func _generate_room(room_index):
+	var r0 = room_index * ROOM_W
+	var kind = "normal"
+
+	if room_index == 0:
+		kind = "start"
+	elif room_index == room_count - 1:
+		kind = "goal"
+	else:
+		var types = ["crates", "switches", "gap", "explosive", "battery", "platforms"]
+		kind = types[rng.randi_range(0, types.size() - 1)]
+
+	if kind == "start":
+		_platform(r0 + 7, 8, 5)
+		_add_item("health_kit", Vector2i(r0 + 9, 7))
+		_add_throwable("crate", Vector2i(r0 + 5, 9))
+
+	elif kind == "goal":
+		_add_throwable("crate", Vector2i(r0 + 6, 9))
+		_add_throwable("heavy_block", Vector2i(r0 + 10, 9))
+
+	elif kind == "crates":
+		var count = rng.randi_range(2, 4)
+
+		for i in range(count):
+			var id = "crate"
+			if i % 2 == 1:
+				id = "barrel"
+
+			var x = rng.randi_range(3, 16)
+			var y = rng.randi_range(5, 9)
+			_add_throwable(id, Vector2i(r0 + x, y))
+
+	elif kind == "switches":
+		_platform(r0 + 4, 8, 3)
+		_platform(r0 + 12, 8, 3)
+		_add_item("red_key", Vector2i(r0 + 13, 7))
+		_add_throwable("crate", Vector2i(r0 + 9, 9))
+
+	elif kind == "gap":
+		_platform(r0 + 5, 8, 3)
+		_platform(r0 + 11, 6, 3)
+		_add_throwable("crate", Vector2i(r0 + 3, 9))
+
+	elif kind == "explosive":
+		_add_throwable("explosive_barrel", Vector2i(r0 + 6, 9))
+		_add_item("bomb", Vector2i(r0 + 10, 10))
+
+	elif kind == "battery":
+		_add_item("battery", Vector2i(r0 + 4, 10))
+		_add_item("battery", Vector2i(r0 + 15, 10))
+		_platform(r0 + 8, 8, 4)
+
+	elif kind == "platforms":
+		var count = rng.randi_range(2, 4)
+
+		for i in range(count):
+			var x = rng.randi_range(2, 14)
+			var y = rng.randi_range(6, 9)
+			var w = rng.randi_range(2, 4)
+			_platform(r0 + x, y, w)
+
+		if rng.randf() < 0.6:
+			var hx = rng.randi_range(4, 15)
+			_add_throwable("heavy_block", Vector2i(r0 + hx, 9))
+
+
+func _apply_grid():
+	for cell in grid.cells:
+		var cell_type = grid.cells[cell]
+
+		if cell_type == StageGrid.CellType.EMPTY:
+			continue
+
+		var body = StaticBody2D.new()
+		body.position = _center(cell)
+		body.collision_layer = 2
+		body.collision_mask = 0
+
+		var shape_node = CollisionShape2D.new()
+		var rect = RectangleShape2D.new()
+		rect.size = Vector2(TILE, TILE)
+		shape_node.shape = rect
+		body.add_child(shape_node)
+
+		var visual = ColorRect.new()
+		visual.size = Vector2(TILE, TILE)
+		visual.position = Vector2(-TILE * 0.5, -TILE * 0.5)
+
+		if cell_type == StageGrid.CellType.WALL:
+			visual.color = Color(0.2, 0.2, 0.25)
+		else:
+			visual.color = Color(0.4, 0.4, 0.46)
+
+		body.add_child(visual)
+		stage_root.add_child(body)
+
+
+func _create_items():
+	for i in range(item_requests.size()):
+		var request = item_requests[i]
+		var pickup = ITEM_SCENE.instantiate()
+		pickup.name = "Item_%d" % i
+		pickup.item_data = ITEM_DEFS[request[0]]
+		pickup.position = _center(request[1])
+		stage_root.add_child(pickup)
+
+
+func _create_goal_marker():
+	var marker = ColorRect.new()
+	marker.color = Color(1.0, 0.85, 0.2, 0.8)
+	marker.size = Vector2(TILE, TILE * 2)
+	marker.position = goal_position + Vector2(-TILE * 0.5, -TILE * 1.5)
+	stage_root.add_child(marker)
+
+	var label = Label.new()
+	label.text = "GOAL"
+	label.position = marker.position + Vector2(8, -28)
+	stage_root.add_child(label)

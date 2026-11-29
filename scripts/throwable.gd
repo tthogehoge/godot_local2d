@@ -1,0 +1,130 @@
+extends RigidBody2D
+
+@export var data: Resource
+
+var holder = null
+var broken = false
+
+@onready var body_rect = $Body
+@onready var shape = $CollisionShape2D
+
+
+func _ready():
+	add_to_group("throwable")
+
+	if data != null:
+		_apply_data()
+
+	if not multiplayer.is_server():
+		freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+		freeze = true
+	else:
+		contact_monitor = true
+		max_contacts_reported = 4
+		body_entered.connect(_on_body_entered)
+
+
+func _apply_data():
+	var size_value = data.get("size")
+
+	mass = data.get("mass")
+	angular_damp = data.get("angular_damp")
+
+	var material = PhysicsMaterial.new()
+	material.bounce = data.get("bounce")
+	material.friction = data.get("friction")
+	physics_material_override = material
+
+	var rectangle = RectangleShape2D.new()
+	rectangle.size = size_value
+	shape.shape = rectangle
+
+	body_rect.size = size_value
+	body_rect.position = -size_value * 0.5
+	body_rect.color = data.get("color")
+
+
+func _physics_process(_delta):
+	if holder == null:
+		return
+
+	if not is_instance_valid(holder):
+		holder = null
+		freeze = false
+		collision_layer = 4
+		collision_mask = 6
+		return
+
+	var size_value = data.get("size")
+	var target = holder.global_position + Vector2(0.0, -size_value.y * 0.5 - 40.0)
+	global_position = global_position.lerp(target, 0.45)
+	linear_velocity = Vector2.ZERO
+
+
+func pick_up(new_holder):
+	holder = new_holder
+	freeze_mode = RigidBody2D.FREEZE_MODE_KINEMATIC
+	freeze = true
+	collision_layer = 0
+	collision_mask = 0
+
+
+func throw_item(impulse):
+	if holder == null:
+		return
+
+	if not data.get("can_be_thrown"):
+		return
+
+	holder = null
+	freeze = false
+	collision_layer = 4
+	collision_mask = 6
+
+	apply_central_impulse(impulse)
+
+
+func _on_body_entered(_body):
+	if data == null or broken:
+		return
+
+	if not data.get("is_fragile"):
+		return
+
+	if linear_velocity.length() >= data.get("break_impact_speed"):
+		broken = true
+		call_deferred("break_object")
+
+
+func break_object():
+	var power = data.get("explosion_power")
+
+	if power > 0.0:
+		_explode(power)
+
+	queue_free()
+
+
+func _explode(power):
+	var space = get_world_2d().direct_space_state
+	var query = PhysicsShapeQueryParameters2D.new()
+
+	var circle = CircleShape2D.new()
+	circle.radius = 160.0
+	query.shape = circle
+	query.transform = global_transform
+	query.collision_mask = 4
+
+	var results = space.intersect_shape(query, 16)
+
+	for result in results:
+		var other = result["collider"]
+
+		if other == null or other == self:
+			continue
+
+		if not (other is RigidBody2D):
+			continue
+
+		var dir = (other.global_position - global_position).normalized()
+		other.apply_central_impulse(dir * power)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ThrowableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/throwable_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"heavy_block"
+display_name = "鉄塊"
+color = Color(0.45, 0.47, 0.52, 1)
+size = Vector2(64, 64)
+mass = 7.0
+bounce = 0.05
+friction = 0.95
+throw_power_multiplier = 1.0
+is_fragile = false
+break_impact_speed = 700.0
+explosion_power = 0.0
