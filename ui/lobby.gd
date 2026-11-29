@@ -14,7 +14,7 @@ const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
 const PORT = 7777
 const MAX_PLAYERS = 4
 const GAME_SCENE = "res://main.tscn"
-const IS_WEB = OS.has_feature("web")
+var IS_WEB := OS.has_feature("web")
 
 
 func _ready():
