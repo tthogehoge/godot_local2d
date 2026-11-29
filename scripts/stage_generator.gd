@@ -14,7 +14,8 @@ const MACHINE_TEXTURE = preload("res://assets/sprites/boxWarning.png")
 const BREAKABLE_TEXTURE = preload("res://assets/sprites/boxExplosive.png")
 const GOAL_FLAG_TEXTURE = preload("res://assets/sprites/flagGreen2.png")
 
-const CREATURE_SPECIES = ["chicken", "pig", "rabbit"]
+const CREATURE_SPECIES = ["pig", "rabbit", "duck"]
+const FLYER_SPECIES = ["chicken"]
 
 @export var room_count = 6
 
@@ -185,7 +186,7 @@ func _generate_room(room_index):
 		_add_throwable(species, Vector2i(r0 + rng.randi_range(3, 16), 9))
 
 	if kind != "start" and rng.randf() < 0.35:
-		_add_throwable("duck", Vector2i(r0 + rng.randi_range(4, 15), 4))
+		_add_throwable(FLYER_SPECIES[rng.randi_range(0, FLYER_SPECIES.size() - 1)], Vector2i(r0 + rng.randi_range(4, 15), 4))
 
 
 func _apply_grid():

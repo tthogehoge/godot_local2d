@@ -12,5 +12,5 @@ bounce = 0.1
 friction = 0.4
 angular_damp = 8.0
 throw_power_multiplier = 1.5
-creature_type = "flyer"
-walk_speed = 110
+creature_type = "walker"
+walk_speed = 70

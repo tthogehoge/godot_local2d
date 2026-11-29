@@ -12,6 +12,12 @@ properties/0/replication_mode = 1
 properties/1/path = NodePath(".:rotation")
 properties/1/spawn = true
 properties/1/replication_mode = 1
+properties/2/path = NodePath(".:anim_frame")
+properties/2/spawn = true
+properties/2/replication_mode = 1
+properties/3/path = NodePath(".:anim_flip")
+properties/3/spawn = true
+properties/3/replication_mode = 1
 
 [node name="Creature" type="RigidBody2D"]
 collision_layer = 4

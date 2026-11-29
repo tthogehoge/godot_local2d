@@ -12,7 +12,7 @@ var default_mask = 2
 
 const CARRY_OFFSET = Vector2(0.0, -76.0)
 const PLAYER_THROW_SPEED = 820.0
-const WALK_FRAMES = ["walk01", "walk03", "walk05", "walk07", "walk09", "walk11"]
+const WALK_FRAMES = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5", "walk6", "walk7"]
 
 @onready var pickup_area = $PickupArea
 @onready var body_sprite = $Body
@@ -29,7 +29,7 @@ var char_index = 1:
 		textures.clear()
 
 		if body_sprite != null:
-			_set_texture("stand")
+			_set_texture("idle")
 var textures = {}
 
 
@@ -48,7 +48,7 @@ func _ready():
 	if is_multiplayer_authority():
 		char_index = PlayerSettings.char_index
 
-	_set_texture("stand")
+	_set_texture("idle")
 
 
 func _set_texture(kind):
@@ -61,14 +61,22 @@ func _set_texture(kind):
 func _process(delta):
 	anim_time += delta
 
-	if not is_on_floor():
-		_set_texture("jump")
+	var game = get_parent()
+
+	while game != null and game.get("celebrating") == null:
+		game = game.get_parent()
+
+	if game != null and game.get("celebrating") == true:
+		_set_texture("cheer0" if int(anim_time * 6.0) % 2 == 0 else "cheer1")
+		body_sprite.flip_h = false
+	elif not is_on_floor():
+		_set_texture("fall" if velocity.y > 0.0 else "jump")
 	elif absf(velocity.x) > 10.0:
 		_set_texture(WALK_FRAMES[int(anim_time * 10.0) % WALK_FRAMES.size()])
 	else:
-		_set_texture("stand")
+		_set_texture("idle")
 
-	if absf(velocity.x) > 10.0:
+	if absf(velocity.x) > 10.0 and not (game != null and game.get("celebrating") == true):
 		body_sprite.flip_h = velocity.x < 0.0
 
 

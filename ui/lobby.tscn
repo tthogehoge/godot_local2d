@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/lobby.gd" id="1"]
-[ext_resource type="Texture2D" path="res://assets/sprites/p1_stand.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/sprites/p2_stand.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/sprites/p3_stand.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p1_idle.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p2_idle.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p3_idle.png" id="4"]
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
