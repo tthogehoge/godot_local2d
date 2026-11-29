@@ -225,7 +225,7 @@ func _create_ceiling():
 
 	var ceiling = StaticBody2D.new()
 	ceiling.name = "StageCeiling"
-	ceiling.position = Vector2(width * 0.5 - 4 * TILE, -3 * TILE)
+	ceiling.position = Vector2(width * 0.5 - 4 * TILE, -2 * TILE)
 	ceiling.collision_layer = 2
 	ceiling.collision_mask = 0
 
@@ -234,6 +234,15 @@ func _create_ceiling():
 	rect.size = Vector2(width, 4 * TILE)
 	shape_node.shape = rect
 	ceiling.add_child(shape_node)
+
+	# Ceiling visuals: a visible roof row so the upper boundary is not an invisible wall.
+	var roof_columns = int(width / TILE)
+	for col in roof_columns:
+		var tile = Sprite2D.new()
+		tile.texture = WALL_TEXTURE
+		tile.scale = Vector2.ONE * (float(TILE) / WALL_TEXTURE.get_width())
+		tile.position = Vector2(-width * 0.5 + col * TILE + TILE * 0.5, 1.5 * TILE)
+		ceiling.add_child(tile)
 
 	stage_root.add_child(ceiling)
 
