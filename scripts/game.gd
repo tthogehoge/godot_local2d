@@ -266,8 +266,9 @@ func _server_gate_check():
 
 	if generator.gate_type == "door":
 		var key = _player_near_with_item_held(gate.global_position.x, "red_key", 100.0)
+		var lock = gate.get_node_or_null("GateLock")
 
-		if key != null:
+		if key != null and lock != null and key.global_position.distance_to(lock.global_position) < 120.0:
 			key.queue_free()
 			_rpc_open_gate.rpc()
 

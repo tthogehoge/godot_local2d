@@ -279,6 +279,7 @@ func _create_gate():
 
 	if gate_type == "door":
 		var lock = Sprite2D.new()
+		lock.name = "GateLock"
 		lock.texture = LOCK_TEXTURE
 		lock.scale = Vector2.ONE * (float(TILE) * 0.8 / LOCK_TEXTURE.get_width())
 		lock.position = Vector2(0.0, -gate_height * 0.5 + gate_top_offset + 3.0 * TILE)
