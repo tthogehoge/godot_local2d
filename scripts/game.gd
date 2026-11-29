@@ -21,6 +21,10 @@ var celebrating = false
 var pending_seed = -1
 var gate_opened = false
 var gate_installed = 0
+var item_drop_timer = 15.0
+
+const ITEM_DROP_INTERVAL = 15.0
+const ITEM_DROP_HEIGHT = -44.0
 
 
 func _ready():
@@ -419,8 +423,49 @@ func _refresh_hud():
 	hud_label.text = text
 
 
-func _process(_delta):
+func _process(delta):
 	var local_player = players.get_node_or_null(str(multiplayer.get_unique_id()))
 
 	if local_player != null:
 		camera.position = Vector2(local_player.position.x, 384.0)
+
+	if multiplayer.is_server() and not gate_opened:
+		item_drop_timer -= delta
+
+		if item_drop_timer <= 0.0:
+			item_drop_timer = ITEM_DROP_INTERVAL
+			_drop_missing_required_item()
+
+
+func _required_item_id():
+	if generator.gate_type == "machine":
+		return "battery"
+	elif generator.gate_type == "breakable":
+		return "bomb"
+
+	return "red_key"
+
+
+func _drop_missing_required_item():
+	var item_id = _required_item_id()
+	var needed = 2 if item_id == "battery" else 1
+	var existing = 0
+
+	for item in get_tree().get_nodes_in_group("item_throwable"):
+		if item.item_data != null and str(item.item_data.get("id")) == item_id:
+			existing += 1
+
+	var missing = needed - existing - gate_installed
+
+	if missing <= 0:
+		return
+
+	var living_players = get_tree().get_nodes_in_group("player").filter(func(p): return p.carried_by == null)
+
+	if living_players.is_empty():
+		return
+
+	var target = living_players[randi() % living_players.size()]
+	var gate_x = (generator.room_count - 1) * generator.ROOM_W * generator.TILE
+	var x = clampf(target.global_position.x + randf_range(-240.0, 240.0), 2.0 * generator.TILE, gate_x - 2.0 * generator.TILE)
+	throwable_spawner.spawn({"id": "item:%s" % item_id, "pos": Vector2(x, ITEM_DROP_HEIGHT)})
