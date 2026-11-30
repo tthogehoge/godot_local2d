@@ -25,8 +25,9 @@ var wander_timer = 0.0
 var fly_time = 0.0
 var home_x = INF
 var flip_cooldown = 0.0
-var target_player = null
+var chase_target = null
 var anim_time = 0.0
+var was_held = false
 var anim_frame = 0:
 	set(value):
 		anim_frame = maxi(value, 0)
@@ -41,6 +42,11 @@ var anim_flip = false:
 
 func _frames():
 	return CREATURE_FRAMES.get(data.get("id") if data != null else &"bird", CREATURE_FRAMES[&"bird"])
+
+
+func _ready():
+	super._ready()
+	add_to_group("creature")
 
 
 func _apply_data():
@@ -91,9 +97,24 @@ func _physics_process(delta):
 		return
 
 	if holder != null:
-		anim_frame = 0
-		target_player = null
+		chase_target = null
+		was_held = true
+		anim_time += delta
+		body_sprite.position.y = sin(anim_time * 24.0) * 6.0
+		body_sprite.rotation = sin(anim_time * 18.0) * 0.22
+
+		if multiplayer.is_server():
+			var creature_type = str(data.get("creature_type"))
+			var fps = FLYER_FPS if creature_type == "flyer" else WALKER_FPS
+			anim_frame = int(anim_time * fps)
+			anim_flip = int(anim_time * 3.5) % 2 == 0
+
 		return
+
+	if was_held:
+		was_held = false
+		body_sprite.position = Vector2.ZERO
+		body_sprite.rotation = 0.0
 
 	if not multiplayer.is_server():
 		return
@@ -109,11 +130,11 @@ func _physics_process(delta):
 	if throw_grace > 0.0:
 		return
 
-	if target_player != null:
-		if not is_instance_valid(target_player):
-			target_player = null
-		elif global_position.distance_to(target_player.global_position) > CHASE_GIVE_UP_RANGE:
-			target_player = null
+	if chase_target != null:
+		if not is_instance_valid(chase_target):
+			chase_target = null
+		elif global_position.distance_to(chase_target.global_position) > CHASE_GIVE_UP_RANGE:
+			chase_target = null
 		else:
 			_chase()
 			anim_frame = int(anim_time * WALKER_FPS)
@@ -128,8 +149,8 @@ func _physics_process(delta):
 
 
 func _chase():
-	var dx = target_player.global_position.x - global_position.x
-	var dy = target_player.global_position.y - global_position.y
+	var dx = chase_target.global_position.x - global_position.x
+	var dy = chase_target.global_position.y - global_position.y
 	var adx = absf(dx)
 	var ady = absf(dy)
 	var dir = signf(dx)
@@ -174,7 +195,54 @@ func _chase():
 
 func _knock_player(player):
 	super._knock_player(player)
-	target_player = player
+	chase_target = player
+
+
+func _on_body_entered(body):
+	var was_projectile = projectile_active
+	var impact_speed = last_speed
+	super._on_body_entered(body)
+
+	if not multiplayer.is_server() or not was_projectile or impact_speed < PLAYER_KNOCK_MIN_SPEED:
+		return
+
+	if body != null and (body.is_in_group("player") or body.is_in_group("creature")):
+		chase_target = body
+
+
+func cancel_chase():
+	chase_target = null
+
+
+func start_chasing(player):
+	if multiplayer.is_server() and player != null and player.is_in_group("player"):
+		chase_target = player
+
+
+func get_followed_player():
+	if chase_target != null and is_instance_valid(chase_target) and chase_target.is_in_group("player"):
+		return chase_target
+
+	return null
+
+
+func prepare_for_next_stage(spawn_pos):
+	if not multiplayer.is_server() or get_followed_player() == null:
+		return
+
+	global_position = spawn_pos
+	linear_velocity = Vector2.ZERO
+	angular_velocity = 0.0
+	rotation = 0.0
+	gravity_scale = FLYER_GRAVITY_SCALE if str(data.get("creature_type")) == "flyer" else 1.0
+	projectile_active = false
+	throw_grace = 0.0
+	last_thrower = null
+	settle_grace = 0.0
+	freeze = false
+	collision_layer = 4
+	collision_mask = 7
+	home_x = spawn_pos.x
 
 
 func _walk(delta):

@@ -9,6 +9,7 @@ var holder = null
 var last_speed: float = 0.0
 var last_velocity: Vector2 = Vector2.ZERO
 var last_thrower = null
+var thrower = null
 var throw_grace: float = 0.0
 var consumed = false
 var spawn_position = Vector2.ZERO
@@ -25,6 +26,7 @@ const SPRITES = {
 	&"bomb": preload("res://assets/sprites/bomb.png"),
 	&"red_key": preload("res://assets/sprites/keyRed.png"),
 	&"battery": preload("res://assets/sprites/buttonBlue_pressed.png"),
+	&"food": preload("res://assets/sprites/food.png"),
 }
 
 @onready var body_sprite = $Body
@@ -122,6 +124,7 @@ func pick_up(holder_peer_id):
 	holder = new_holder
 	throw_grace = 0.0
 	last_thrower = null
+	thrower = null
 	freeze_mode = RigidBody2D.FREEZE_MODE_STATIC
 	freeze = true
 	collision_layer = 0
@@ -134,6 +137,7 @@ func throw_item(impulse):
 		return
 
 	last_thrower = holder
+	thrower = holder
 	throw_grace = 0.45
 	holder = null
 	if multiplayer.is_server():
@@ -177,6 +181,14 @@ func _on_body_entered(body):
 
 		return
 
+	if item_id == "food":
+		if body != null and body.is_in_group("creature") and thrower != null and is_instance_valid(thrower):
+			body.start_chasing(thrower)
+			consumed = true
+			queue_free()
+
+		return
+
 	if item_id == "red_key":
 		if body != null and body.is_in_group("goal_gate") and scene.generator.gate_type == "door":
 			for lock in body.get_children():
@@ -214,6 +226,7 @@ func _respawn():
 	rotation = 0.0
 	last_speed = 0.0
 	last_velocity = Vector2.ZERO
+	thrower = null
 	idle_time = 0.0
 	settle_grace = 1.5
 

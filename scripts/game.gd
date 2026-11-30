@@ -35,7 +35,7 @@ const RANDOM_DROP_POOL = [
 	"explosive_barrel",
 	"heavy_block",
 	"bird", "boar", "bunny", "deer",
-	"item:bomb", "item:red_key", "item:battery",
+	"item:bomb", "item:red_key", "item:battery", "item:food",
 ]
 
 
@@ -117,6 +117,22 @@ func _on_stage_generated(_start_pos, _goal_pos):
 			player.set_carried_by(0)
 			player.position = generator.start_position + Vector2(player.get_index() * 48.0, 0.0)
 			player.velocity = Vector2.ZERO
+
+		var follower_counts = {}
+		for creature in get_tree().get_nodes_in_group("creature"):
+			var followed_player = creature.get_followed_player()
+
+			if followed_player == null:
+				continue
+
+			var player_id = followed_player.get_instance_id()
+			var count = int(follower_counts.get(player_id, 0))
+			var side = -1.0 if followed_player.facing >= 0 else 1.0
+			var row = floori(float(count) / 3.0)
+			var column = count % 3
+			var spawn_offset = Vector2(side * (64.0 + column * 48.0), -32.0 - row * 48.0)
+			creature.prepare_for_next_stage(followed_player.global_position + spawn_offset)
+			follower_counts[player_id] = count + 1
 
 	_refresh_hud()
 
@@ -237,6 +253,9 @@ func _play_celebration_effects():
 
 func _clear_throwables():
 	for t in $Throwables.get_children():
+		if t.is_in_group("creature") and t.get_followed_player() != null:
+			continue
+
 		t.queue_free()
 
 
@@ -303,6 +322,10 @@ func server_explosion(pos, power):
 
 		if hits_gate:
 			_rpc_break_gate.rpc(pos)
+
+	for creature in get_tree().get_nodes_in_group("creature"):
+		if creature.global_position.distance_to(pos) <= 200.0:
+			creature.cancel_chase()
 
 	for p in players.get_children():
 		if p.global_position.distance_to(pos) > 200.0:
