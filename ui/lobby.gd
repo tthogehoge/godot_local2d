@@ -19,6 +19,10 @@ var IS_WEB := OS.has_feature("web")
 
 
 func _ready():
+	if "--server" in OS.get_cmdline_user_args():
+		call_deferred("_start_hosting", false, true)
+		return
+
 	search_button.pressed.connect(_on_search_pressed)
 	host_list.item_selected.connect(_on_host_selected)
 	host_button.pressed.connect(_on_host_pressed)
@@ -80,17 +84,23 @@ func _on_host_play_pressed():
 	_start_hosting(true)
 
 
-func _start_hosting(host_plays):
+func _start_hosting(host_plays, headless_server = false):
 	var peer = WebSocketMultiplayerPeer.new()
 	var error = peer.create_server(PORT)
 
 	if error != OK:
-		status_label.text = "ホスト開始に失敗しました (%d)" % error
+		var message = "ホスト開始に失敗しました (%d)" % error
+		status_label.text = message
+		if headless_server:
+			push_error(message)
+			get_tree().quit(1)
 		return
 
 	multiplayer.multiplayer_peer = peer
 	PlayerSettings.host_plays = host_plays
 	Discovery.start_hosting()
+	if headless_server:
+		print("Dedicated host listening on port %d" % PORT)
 	get_tree().change_scene_to_file(GAME_SCENE)
 
 

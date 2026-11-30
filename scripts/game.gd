@@ -21,6 +21,7 @@ var celebrating = false
 var pending_seed = -1
 var gate_opened = false
 var gate_installed = 0
+var camera_shake_tween = null
 var item_drop_timer = 15.0
 var random_drop_timer = 6.0
 
@@ -344,7 +345,15 @@ func _rpc_open_gate():
 		return
 
 	gate_opened = true
+	var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
+	var gate_pos = generator.goal_position
+
+	if gate != null:
+		gate_pos = gate.global_position
+
 	_dismiss_gate()
+	var effect_color = Color(1.0, 0.3, 0.25) if generator.gate_type == "door" else Color(0.25, 0.7, 1.0)
+	_play_gate_open_effect(gate_pos, effect_color)
 
 
 @rpc("authority", "call_local", "reliable")
@@ -360,11 +369,13 @@ func _rpc_break_gate(explosion_pos):
 		gate_pos = gate.global_position
 		gate.queue_free()
 
+	_play_gate_open_effect(gate_pos, Color(1.0, 0.55, 0.2))
 	_spawn_explosion_effect(gate_pos)
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_explosion_effect(pos):
+	_shake_camera()
 	_spawn_explosion_effect(pos)
 
 
@@ -381,6 +392,98 @@ func _rpc_gate_progress(installed):
 
 	if label != null:
 		label.text = "バッテリー %d/2" % installed
+		label.add_theme_font_size_override("font_size", 24)
+		label.add_theme_color_override("font_color", Color(0.45, 0.9, 1.0))
+		label.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.2))
+		label.add_theme_constant_override("outline_size", 5)
+
+	_play_gate_activation_effect(gate)
+
+
+func _play_gate_activation_effect(gate):
+	var pulse = create_tween()
+	pulse.tween_property(gate, "modulate", Color(0.45, 0.85, 1.0), 0.08)
+	pulse.tween_property(gate, "modulate", Color.WHITE, 0.3)
+
+	var burst = CPUParticles2D.new()
+	burst.position = gate.global_position
+	burst.amount = 36
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.lifetime = 0.8
+	burst.spread = 180.0
+	burst.gravity = Vector2.ZERO
+	burst.initial_velocity_min = 180.0
+	burst.initial_velocity_max = 420.0
+	burst.scale_amount_min = 4.0
+	burst.scale_amount_max = 9.0
+	burst.color = Color(0.25, 0.75, 1.0)
+	add_child(burst)
+	burst.emitting = true
+
+	var cleanup = create_tween()
+	cleanup.tween_interval(1.2)
+	cleanup.tween_callback(burst.queue_free)
+
+
+func _play_gate_open_effect(pos, effect_color):
+	_shake_camera()
+
+	var burst = CPUParticles2D.new()
+	burst.position = pos
+	burst.z_index = 20
+	burst.amount = 80
+	burst.one_shot = true
+	burst.explosiveness = 1.0
+	burst.lifetime = 1.2
+	burst.spread = 180.0
+	burst.gravity = Vector2(0.0, 180.0)
+	burst.initial_velocity_min = 260.0
+	burst.initial_velocity_max = 680.0
+	burst.scale_amount_min = 5.0
+	burst.scale_amount_max = 12.0
+
+	var particle_ramp = Gradient.new()
+	particle_ramp.set_color(0, effect_color)
+	particle_ramp.set_color(1, Color(effect_color.r, effect_color.g, effect_color.b, 0.0))
+	burst.color_ramp = particle_ramp
+
+	add_child(burst)
+	burst.emitting = true
+
+	var flash = ColorRect.new()
+	flash.color = Color(effect_color.r, effect_color.g, effect_color.b, 0.0)
+	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(flash)
+	flash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	$HUD.move_child(flash, 0)
+
+	var flash_tween = create_tween()
+	flash_tween.tween_property(flash, "color:a", 0.6, 0.06)
+	flash_tween.tween_property(flash, "color:a", 0.0, 0.4)
+	flash_tween.tween_callback(flash.queue_free)
+
+	var cleanup = create_tween()
+	cleanup.tween_interval(1.5)
+	cleanup.tween_callback(burst.queue_free)
+
+
+func _shake_camera():
+	if camera_shake_tween != null and camera_shake_tween.is_running():
+		camera_shake_tween.kill()
+
+	camera.offset = Vector2.ZERO
+	camera_shake_tween = create_tween()
+
+	for offset in [
+		Vector2(24.0, 14.0),
+		Vector2(-21.0, -16.0),
+		Vector2(16.0, -10.0),
+		Vector2(-11.0, 8.0),
+		Vector2(6.0, -4.0),
+		Vector2.ZERO,
+	]:
+		camera_shake_tween.tween_property(camera, "offset", offset, 0.05)
 
 
 func _dismiss_gate():

@@ -10,7 +10,7 @@ const FLOOR_TEXTURE = preload("res://assets/sprites/grassMid.png")
 const WALL_TEXTURE = preload("res://assets/sprites/stoneWall.png")
 const DOOR_TEXTURE = preload("res://assets/sprites/door_closedMid.png")
 const LOCK_TEXTURE = preload("res://assets/sprites/lock_red.png")
-const MACHINE_TEXTURE = preload("res://assets/sprites/boxWarning.png")
+const BUTTON_BLUE_TEXTURE = preload("res://assets/sprites/buttonBlue_pressed.png")
 const BREAKABLE_TEXTURE = preload("res://assets/sprites/boxExplosive.png")
 const GOAL_FLAG_TEXTURE = preload("res://assets/sprites/flagGreen2.png")
 
@@ -267,25 +267,42 @@ func _create_gate():
 	shape_node.shape = rect
 	gate_body.add_child(shape_node)
 
-	var texture = BREAKABLE_TEXTURE
+	if gate_type == "machine":
+		var panel = Polygon2D.new()
+		panel.polygon = PackedVector2Array([
+			Vector2(-TILE * 0.5, -gate_height * 0.5),
+			Vector2(TILE * 0.5, -gate_height * 0.5),
+			Vector2(TILE * 0.5, gate_height * 0.5),
+			Vector2(-TILE * 0.5, gate_height * 0.5),
+		])
+		panel.color = Color(0.06, 0.28, 0.72)
+		gate_body.add_child(panel)
 
-	if gate_type == "door":
-		texture = DOOR_TEXTURE
-	elif gate_type == "machine":
-		texture = MACHINE_TEXTURE
+		for row in range(0, gate_rows, 3):
+			var seam = Line2D.new()
+			var y = -gate_height * 0.5 + row * TILE
+			seam.points = PackedVector2Array([Vector2(-TILE * 0.5, y), Vector2(TILE * 0.5, y)])
+			seam.width = 3.0
+			seam.default_color = Color(0.25, 0.62, 1.0)
+			gate_body.add_child(seam)
 
-	for row in range(gate_rows):
-		var segment = Sprite2D.new()
-		segment.texture = texture
-		segment.scale = Vector2.ONE * (float(TILE) / texture.get_width())
-		segment.position = Vector2(0.0, -gate_height * 0.5 + row * TILE + TILE * 0.5)
-		gate_body.add_child(segment)
+		var button = Sprite2D.new()
+		button.texture = BUTTON_BLUE_TEXTURE
+		button.scale = Vector2.ONE * (TILE * 0.8 / BUTTON_BLUE_TEXTURE.get_width())
+		gate_body.add_child(button)
+	else:
+		var texture = DOOR_TEXTURE if gate_type == "door" else BREAKABLE_TEXTURE
 
-	for row in range(gate_rows):
-		if gate_type == "door":
-			gate_body.get_child(1 + row).modulate = Color(1.0, 0.6, 0.6)
-		elif gate_type == "machine":
-			gate_body.get_child(1 + row).modulate = Color(0.6, 0.75, 1.0)
+		for row in range(gate_rows):
+			var segment = Sprite2D.new()
+			segment.texture = texture
+			segment.scale = Vector2.ONE * (float(TILE) / texture.get_width())
+			segment.position = Vector2(0.0, -gate_height * 0.5 + row * TILE + TILE * 0.5)
+
+			if gate_type == "door":
+				segment.modulate = Color(1.0, 0.6, 0.6)
+
+			gate_body.add_child(segment)
 
 	if gate_type == "door":
 		var lock_count = clampi(7 - stage_number, 1, 6)
