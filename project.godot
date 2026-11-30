@@ -24,6 +24,8 @@ config/icon="res://icon.svg"
 InputSetup="*res://scripts/input_setup.gd"
 Discovery="*res://scripts/host_discovery.gd"
 PlayerSettings="*res://scripts/player_settings.gd"
+SoundEffects="*res://scripts/sound_effects.gd"
+BGM="*res://scripts/bgm.gd"
 
 [display]
 

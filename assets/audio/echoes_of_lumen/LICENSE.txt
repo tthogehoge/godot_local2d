@@ -1,0 +1,11 @@
+BGM: "Echoes of Lumen" (pixel art game soundtrack / chiptune)
+
+Source: Pixabay
+https://pixabay.com/music/search/game%20assets/ (track ID 588667)
+
+License: Pixabay Content License
+https://pixabay.com/service/license-summary/
+- Free for commercial and personal use, no attribution required
+- Do not sell or redistribute the content as-is (unmodified)
+
+Used in scripts/bgm.gd as looping stage BGM.
