@@ -39,7 +39,7 @@ theme/custom_font="res://assets/fonts/NotoSansJP-Regular.otf"
 2d/default_gravity=1400.0
 
 [rendering]
-environment/defaults/default_clear_color=Color(0.784, 0.867, 0.918, 1)
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.784, 0.867, 0.918, 1)
