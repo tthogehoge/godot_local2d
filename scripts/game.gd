@@ -49,7 +49,6 @@ func _ready():
 		stage_seed = randi()
 		generator.stage_number = stage_number
 		generator.generate(stage_seed, true)
-		_spawn_player(1, PlayerSettings.char_index)
 	else:
 		_client_start()
 
@@ -98,17 +97,7 @@ func _spawn_player(peer_id, char_index):
 	var player = PLAYER_SCENE.instantiate()
 	player.name = str(peer_id)
 	player.char_index = char_index
-	var spawn_position = generator.start_position
-
-	if peer_id != 1:
-		var host_player = players.get_node_or_null("1")
-
-		if host_player != null:
-			var side = 1.0 if players.get_child_count() % 2 == 1 else -1.0
-			var spawn_x = clampf(host_player.global_position.x + side * 64.0, 64.0, generator.grid.width * generator.TILE - 64.0)
-			spawn_position = Vector2(spawn_x, host_player.global_position.y - 80.0)
-
-	player.position = spawn_position
+	player.position = generator.start_position + Vector2(players.get_child_count() * 48.0, 0.0)
 	players.add_child(player, true)
 
 

@@ -11,6 +11,8 @@ var default_layer = 1
 var default_mask = 2
 var input_direction = 0.0
 var jump_queued = false
+var interact_queued = false
+var interact_facing = 1
 var grounded = false
 
 const CARRY_OFFSET = Vector2(0.0, -110.0)
@@ -83,44 +85,21 @@ func _process(delta):
 func _physics_process(delta):
 	var peer_id = int(str(name))
 
+	if peer_id == multiplayer.get_unique_id():
+		_forward_local_input()
+
 	if not multiplayer.is_server():
-		if peer_id == multiplayer.get_unique_id():
-			var client_direction = Input.get_axis("move_left", "move_right")
-
-			if client_direction > 0.0:
-				facing = 1
-			elif client_direction < 0.0:
-				facing = -1
-
-			_submit_input.rpc_id(1, client_direction, facing)
-
-			if Input.is_action_just_pressed("jump"):
-				_submit_action.rpc_id(1, "jump", facing)
-
-			if Input.is_action_just_pressed("interact"):
-				_submit_action.rpc_id(1, "interact", facing)
-
 		return
 
-	var direction = 0.0
-	var jump_pressed = false
+	var direction = input_direction
+	var jump_pressed = jump_queued
+	var interact_pressed = interact_queued
+	var action_facing = interact_facing
+	jump_queued = false
+	interact_queued = false
 
-	if peer_id == 1:
-		direction = Input.get_axis("move_left", "move_right")
-
-		if direction > 0.0:
-			facing = 1
-		elif direction < 0.0:
-			facing = -1
-
-		jump_pressed = Input.is_action_just_pressed("jump")
-
-		if Input.is_action_just_pressed("interact"):
-			_handle_interact(peer_id, facing)
-	else:
-		direction = input_direction
-		jump_pressed = jump_queued
-		jump_queued = false
+	if interact_pressed:
+		_handle_interact(peer_id, action_facing)
 
 	if carried_by != null:
 		if not is_instance_valid(carried_by):
@@ -177,11 +156,41 @@ func _physics_process(delta):
 		velocity = Vector2.ZERO
 
 
+func _forward_local_input():
+	var direction = Input.get_axis("move_left", "move_right")
+
+	if direction > 0.0:
+		facing = 1
+	elif direction < 0.0:
+		facing = -1
+
+	if multiplayer.is_server():
+		_apply_input(direction, facing)
+	else:
+		_submit_input.rpc_id(1, direction, facing)
+
+	if Input.is_action_just_pressed("jump"):
+		if multiplayer.is_server():
+			_queue_action("jump", facing)
+		else:
+			_submit_action.rpc_id(1, "jump", facing)
+
+	if Input.is_action_just_pressed("interact"):
+		if multiplayer.is_server():
+			_queue_action("interact", facing)
+		else:
+			_submit_action.rpc_id(1, "interact", facing)
+
+
 @rpc("any_peer", "call_remote", "unreliable")
 func _submit_input(direction, facing_dir):
 	if not multiplayer.is_server() or multiplayer.get_remote_sender_id() != int(str(name)):
 		return
 
+	_apply_input(direction, facing_dir)
+
+
+func _apply_input(direction, facing_dir):
 	input_direction = clampf(direction, -1.0, 1.0)
 	if facing_dir != 0:
 		facing = 1 if facing_dir > 0 else -1
@@ -194,10 +203,15 @@ func _submit_action(action, facing_dir):
 	if not multiplayer.is_server() or sender != int(str(name)):
 		return
 
+	_queue_action(action, facing_dir)
+
+
+func _queue_action(action, facing_dir):
 	if action == "jump":
 		jump_queued = true
 	elif action == "interact":
-		_handle_interact(sender, facing_dir)
+		interact_queued = true
+		interact_facing = facing_dir
 
 
 func _find_held():
