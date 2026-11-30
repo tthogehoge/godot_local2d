@@ -4,6 +4,7 @@ extends Control
 @onready var host_list = %HostList
 @onready var ip_edit = %IpLineEdit
 @onready var host_button = %HostButton
+@onready var host_play_button = %HostPlayButton
 @onready var join_button = %JoinButton
 @onready var status_label = %StatusLabel
 @onready var char_buttons = [%Char1, %Char2, %Char3]
@@ -21,6 +22,7 @@ func _ready():
 	search_button.pressed.connect(_on_search_pressed)
 	host_list.item_selected.connect(_on_host_selected)
 	host_button.pressed.connect(_on_host_pressed)
+	host_play_button.pressed.connect(_on_host_play_pressed)
 	join_button.pressed.connect(_on_join_pressed)
 	Discovery.host_found.connect(_on_host_found)
 
@@ -29,6 +31,7 @@ func _ready():
 
 	if IS_WEB:
 		host_button.visible = false
+		host_play_button.visible = false
 		search_button.visible = false
 		host_list.visible = false
 		status_label.text = "ブラウザ版: PCでホストを開始して、IPを入力して参加してください"
@@ -70,6 +73,14 @@ func _on_host_selected(index):
 
 
 func _on_host_pressed():
+	_start_hosting(false)
+
+
+func _on_host_play_pressed():
+	_start_hosting(true)
+
+
+func _start_hosting(host_plays):
 	var peer = WebSocketMultiplayerPeer.new()
 	var error = peer.create_server(PORT)
 
@@ -78,6 +89,7 @@ func _on_host_pressed():
 		return
 
 	multiplayer.multiplayer_peer = peer
+	PlayerSettings.host_plays = host_plays
 	Discovery.start_hosting()
 	get_tree().change_scene_to_file(GAME_SCENE)
 

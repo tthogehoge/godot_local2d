@@ -87,7 +87,12 @@ placeholder_text = "ホストのIPアドレス"
 [node name="HostButton" type="Button" parent="VBoxContainer"]
 unique_name_in_owner = true
 layout_mode = 2
-text = "ホストする"
+text = "専用ホスト"
+
+[node name="HostPlayButton" type="Button" parent="VBoxContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ホストしてプレイ"
 
 [node name="JoinButton" type="Button" parent="VBoxContainer"]
 unique_name_in_owner = true

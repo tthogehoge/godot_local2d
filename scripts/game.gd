@@ -49,6 +49,8 @@ func _ready():
 		stage_seed = randi()
 		generator.stage_number = stage_number
 		generator.generate(stage_seed, true)
+		if PlayerSettings.host_plays:
+			_spawn_player(1, PlayerSettings.char_index)
 	else:
 		_client_start()
 
