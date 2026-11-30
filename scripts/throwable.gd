@@ -166,7 +166,7 @@ func _on_body_entered(body):
 	if body == last_thrower:
 		return
 
-	if body != null and body.is_in_group("creature") and not is_in_group("creature") and last_speed >= PLAYER_KNOCK_MIN_SPEED:
+	if body != null and body.is_in_group("creature") and not is_in_group("creature") and projectile_active and last_speed >= PLAYER_KNOCK_MIN_SPEED:
 		body.cancel_chase()
 
 	projectile_active = false
