@@ -195,7 +195,7 @@ func _chase():
 
 func _knock_player(player):
 	super._knock_player(player)
-	chase_target = player
+	_set_chase_target(player)
 
 
 func _on_body_entered(body):
@@ -207,7 +207,7 @@ func _on_body_entered(body):
 		return
 
 	if body != null and (body.is_in_group("player") or body.is_in_group("creature")):
-		chase_target = body
+		_set_chase_target(body)
 
 
 func cancel_chase():
@@ -216,7 +216,15 @@ func cancel_chase():
 
 func start_chasing(player):
 	if multiplayer.is_server() and player != null and player.is_in_group("player"):
-		chase_target = player
+		_set_chase_target(player)
+
+
+func _set_chase_target(target):
+	chase_target = target
+	var scene = get_tree().current_scene
+
+	if multiplayer.is_server() and scene != null and scene.has_method("play_networked_sfx"):
+		scene.play_networked_sfx(&"food_follow", global_position)
 
 
 func get_followed_player():

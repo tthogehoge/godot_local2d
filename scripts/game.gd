@@ -189,6 +189,7 @@ func _rpc_goal_reached():
 
 
 func _play_celebration_effects():
+	SoundEffects.play(&"stage_clear", generator.goal_position)
 	var goal_pos = generator.goal_position
 
 	var confetti = CPUParticles2D.new()
@@ -337,6 +338,16 @@ func server_explosion(pos, power):
 		p.launch_player(dir.normalized() * strength)
 
 
+func play_networked_sfx(sound_id: StringName, pos: Vector2):
+	if multiplayer.is_server():
+		_rpc_play_sfx.rpc(sound_id, pos)
+
+
+@rpc("authority", "call_local", "unreliable")
+func _rpc_play_sfx(sound_id: StringName, pos: Vector2):
+	SoundEffects.play(sound_id, pos)
+
+
 func _explosion_hits_gate(gate, explosion_pos):
 	var half_width = generator.TILE * 0.5
 	var half_height = (generator.ROOM_H + 12) * generator.TILE * 0.5
@@ -375,6 +386,7 @@ func _rpc_open_gate():
 		gate_pos = gate.global_position
 
 	_dismiss_gate()
+	SoundEffects.play(&"gate_open", gate_pos)
 	var effect_color = Color(1.0, 0.3, 0.25) if generator.gate_type == "door" else Color(0.25, 0.7, 1.0)
 	_play_gate_open_effect(gate_pos, effect_color)
 
@@ -399,17 +411,19 @@ func _rpc_break_gate(explosion_pos):
 @rpc("authority", "call_local", "reliable")
 func _rpc_explosion_effect(pos):
 	_shake_camera()
+	SoundEffects.play(&"explosion", pos)
 	_spawn_explosion_effect(pos)
 
 
 @rpc("authority", "call_local", "reliable")
 func _rpc_gate_progress(installed):
 	gate_installed = installed
-
 	var gate = generator.get_node_or_null("GeneratedStage/GoalGate")
 
 	if gate == null:
 		return
+
+	SoundEffects.play(&"gate_progress", gate.global_position)
 
 	var label = gate.get_node_or_null("GateLabel")
 

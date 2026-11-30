@@ -122,6 +122,7 @@ func pick_up(holder_peer_id):
 		remove_collision_exception_with(last_thrower)
 
 	holder = new_holder
+	SoundEffects.play(&"pickup", global_position)
 	throw_grace = 0.0
 	last_thrower = null
 	thrower = null
@@ -137,6 +138,7 @@ func throw_item(impulse):
 		return
 
 	last_thrower = holder
+	SoundEffects.play(&"throw", global_position)
 	thrower = holder
 	throw_grace = 0.45
 	holder = null

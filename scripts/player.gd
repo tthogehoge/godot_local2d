@@ -140,6 +140,7 @@ func _physics_process(delta):
 
 	if jump_pressed and is_on_floor():
 		velocity.y = jump_velocity
+		get_tree().current_scene.play_networked_sfx(&"jump", global_position)
 
 	move_and_slide()
 	grounded = is_on_floor()
@@ -306,6 +307,7 @@ func _apply_carried_by(pid):
 		_release_carry()
 		return
 
+	SoundEffects.play(&"pickup", global_position)
 	carried_by = carrier
 	thrown = false
 	velocity = Vector2.ZERO
@@ -336,6 +338,7 @@ func _rpc_launch_player(vel):
 
 
 func _apply_launch(vel):
+	SoundEffects.play(&"throw", global_position)
 	_release_carry()
 	thrown = true
 	velocity = vel
