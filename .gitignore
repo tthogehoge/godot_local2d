@@ -1,3 +1,4 @@
 .godot
 export/
 linux_build/
+android_build/
