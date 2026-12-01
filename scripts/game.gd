@@ -24,6 +24,7 @@ var gate_installed = 0
 var camera_shake_tween = null
 var item_drop_timer = 15.0
 var random_drop_timer = 6.0
+var stage_token = 0
 
 const ITEM_DROP_INTERVAL = 15.0
 const RANDOM_DROP_INTERVAL = 6.0
@@ -167,7 +168,11 @@ func _rpc_goal_reached():
 	_refresh_hud()
 	_play_celebration_effects()
 
+	var token = stage_token
 	await get_tree().create_timer(2.6).timeout
+
+	if token != stage_token:
+		return
 
 	if multiplayer.is_server():
 		stage_number += 1
@@ -561,6 +566,31 @@ func _on_peer_disconnected(peer_id):
 
 	if player != null:
 		player.queue_free()
+
+	if multiplayer.is_server():
+		var remaining = 0
+
+		for p in players.get_children():
+			if not p.is_queued_for_deletion():
+				remaining += 1
+
+		if remaining == 0:
+			_reset_to_stage_one()
+
+
+func _reset_to_stage_one():
+	stage_token += 1
+	stage_number = 1
+	stage_seed = randi()
+	goal_reached = false
+	goal_message = ""
+	celebrating = false
+	pending_seed = -1
+	gate_opened = false
+	gate_installed = 0
+	_clear_throwables()
+	generator.stage_number = stage_number
+	generator.generate(stage_seed, true)
 
 
 func _server_spawn_throwable(id, pos):
