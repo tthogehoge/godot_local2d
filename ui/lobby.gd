@@ -15,7 +15,10 @@ const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
 const PORT = 7777
 const MAX_PLAYERS = 4
 const GAME_SCENE = "res://main.tscn"
+const RECENT_PATH = "user://recent_hosts.cfg"
+const MAX_RECENT_HOSTS = 8
 var IS_WEB := OS.has_feature("web")
+var recent_hosts: Array = []
 
 
 func _ready():
@@ -39,6 +42,9 @@ func _ready():
 		search_button.visible = false
 		host_list.visible = false
 		status_label.text = "ブラウザ版: PCでホストを開始して、IPを入力して参加してください"
+	else:
+		_load_recent_hosts()
+		_show_recent_hosts()
 
 	_refresh_char_buttons()
 
@@ -62,14 +68,66 @@ func _exit_tree():
 
 func _on_search_pressed():
 	host_list.clear()
+	_show_recent_hosts()
 	status_label.text = "LAN内のホストを検索中..."
 	Discovery.start_search()
 
 
 func _on_host_found(host_ip, game_name):
+	for i in range(host_list.item_count):
+		if str(host_list.get_item_metadata(i)) == host_ip:
+			return
+
 	host_list.add_item("%s - %s" % [game_name, host_ip])
 	host_list.set_item_metadata(host_list.item_count - 1, host_ip)
 	status_label.text = "ホストが見つかりました"
+
+
+func _load_recent_hosts():
+	recent_hosts = []
+	var cfg = ConfigFile.new()
+
+	if cfg.load(RECENT_PATH) != OK:
+		return
+
+	var keys = cfg.get_section_keys("recent")
+
+	if keys == null:
+		return
+
+	for ip in keys:
+		recent_hosts.append({"ip": ip, "time": int(cfg.get_value("recent", ip, 0))})
+
+	recent_hosts.sort_custom(func(a, b): return a["time"] > b["time"])
+
+
+func _save_recent_hosts():
+	var cfg = ConfigFile.new()
+
+	for entry in recent_hosts:
+		cfg.set_value("recent", entry["ip"], entry["time"])
+
+	cfg.save(RECENT_PATH)
+
+
+func _add_recent_host(ip):
+	recent_hosts = recent_hosts.filter(func(entry): return entry["ip"] != ip)
+	recent_hosts.push_front({"ip": ip, "time": int(Time.get_unix_time_from_system())})
+	recent_hosts = recent_hosts.slice(0, MAX_RECENT_HOSTS)
+	_save_recent_hosts()
+
+
+func _show_recent_hosts():
+	for entry in recent_hosts:
+		var item_text = "履歴: %s  (%s)" % [entry["ip"], _recent_date_str(entry["time"])]
+		host_list.add_item(item_text)
+		host_list.set_item_metadata(host_list.item_count - 1, entry["ip"])
+
+
+func _recent_date_str(unix_time):
+	var offset = Time.get_time_zone_from_system()["bias"] * 60
+	var d = Time.get_datetime_dict_from_unix_time(unix_time + offset)
+	return "%02d/%02d %02d:%02d" % [d["month"], d["day"], d["hour"], d["minute"]]
 
 
 func _on_host_selected(index):
@@ -121,4 +179,5 @@ func _on_join_pressed():
 
 	multiplayer.multiplayer_peer = peer
 	Discovery.stop_discovery()
+	_add_recent_host(ip)
 	get_tree().change_scene_to_file(GAME_SCENE)
