@@ -26,7 +26,7 @@ const WALK_FRAMES = ["walk0", "walk1", "walk2", "walk3", "walk4", "walk5"]
 var anim_time = 0.0
 var char_index = 1:
 	set(value):
-		var clamped = clampi(value, 1, 3)
+		var clamped = clampi(value, 1, 10)
 
 		if char_index == clamped and not textures.is_empty():
 			return

@@ -5,3 +5,11 @@ License: Creative Commons Zero (CC0 1.0) — public domain, no attribution requi
 Source pack names kept in the file names (p1_*, box*, grassMid, etc.).
 
 - barrel (樽) uses boxAlt.png with a green tint because this pack has no barrel sprite.
+
+Characters p4..p10 (MiniHunter, MiniLumberjack, MiniMiner, MiniMerchant,
+MiniGatherer, MiniThief, MiniNobleWoman):
+"Minifolks Villagers" and "Minifolks Villagers 2" by ChocolateArmoured
+(https://chocolatearmoured.itch.io/), 32px sprite sheets in the
+"Outline" variant, upscaled 4x nearest-neighbour.
+License: CC0 1.0 as stated on the itch.io pack pages (no license file
+included in the archives).

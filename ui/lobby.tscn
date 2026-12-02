@@ -4,6 +4,13 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/p1_idle.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/p2_idle.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/p3_idle.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p4_idle.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p5_idle.png" id="7"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p6_idle.png" id="8"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p7_idle.png" id="9"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p8_idle.png" id="10"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p9_idle.png" id="11"]
+[ext_resource type="Texture2D" path="res://assets/sprites/p10_idle.png" id="12"]
 [ext_resource type="Script" path="res://scripts/touch_controls.gd" id="5"]
 
 [node name="Lobby" type="Control"]
@@ -67,6 +74,62 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(66, 92)
 layout_mode = 2
 texture_normal = ExtResource("4")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char4" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("6")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char5" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("7")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char6" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("8")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char7" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("9")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char8" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("10")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char9" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("11")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="Char10" type="TextureButton" parent="VBoxContainer/CharRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 92)
+layout_mode = 2
+texture_normal = ExtResource("12")
 ignore_texture_size = true
 stretch_mode = 5
 

@@ -7,7 +7,7 @@ extends Control
 @onready var host_play_button = %HostPlayButton
 @onready var join_button = %JoinButton
 @onready var status_label = %StatusLabel
-@onready var char_buttons = [%Char1, %Char2, %Char3]
+@onready var char_buttons = [%Char1, %Char2, %Char3, %Char4, %Char5, %Char6, %Char7, %Char8, %Char9, %Char10]
 
 const SELECTED_COLOR = Color(1.0, 0.85, 0.2)
 const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
