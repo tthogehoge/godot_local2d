@@ -14,7 +14,7 @@ const BUTTON_BLUE_TEXTURE = preload("res://assets/sprites/buttonBlue_pressed.png
 const BREAKABLE_TEXTURE = preload("res://assets/sprites/boxExplosive.png")
 const GOAL_FLAG_TEXTURE = preload("res://assets/sprites/flagGreen2.png")
 
-const CREATURE_SPECIES = ["boar", "bunny", "deer"]
+const CREATURE_SPECIES = ["boar", "bunny", "deer", "bear", "fox", "wolf"]
 const FLYER_SPECIES = ["bird"]
 
 @export var room_count = 6

@@ -13,3 +13,10 @@ MiniGatherer, MiniThief, MiniNobleWoman):
 "Outline" variant, upscaled 4x nearest-neighbour.
 License: CC0 1.0 as stated on the itch.io pack pages (no license file
 included in the archives).
+
+Creatures bear_walk*, fox_walk*, wolf_walk*:
+"Minifolks Forest Animals" by ChocolateArmoured
+(https://chocolatearmoured.itch.io/), 32px sprite sheets in the
+"Outline" variant, upscaled 2x nearest-neighbour.
+License: CC0 1.0 as stated on the itch.io pack page (no license file
+included in the archive).

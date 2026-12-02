@@ -5,6 +5,9 @@ const CREATURE_FRAMES = {
 	&"boar": ["res://assets/sprites/boar_walk0.png", "res://assets/sprites/boar_walk1.png", "res://assets/sprites/boar_walk2.png", "res://assets/sprites/boar_walk3.png"],
 	&"bunny": ["res://assets/sprites/bunny_walk0.png", "res://assets/sprites/bunny_walk1.png", "res://assets/sprites/bunny_walk2.png", "res://assets/sprites/bunny_walk3.png"],
 	&"deer": ["res://assets/sprites/deer_walk0.png", "res://assets/sprites/deer_walk1.png", "res://assets/sprites/deer_walk2.png", "res://assets/sprites/deer_walk3.png"],
+	&"bear": ["res://assets/sprites/bear_walk0.png", "res://assets/sprites/bear_walk1.png", "res://assets/sprites/bear_walk2.png", "res://assets/sprites/bear_walk3.png"],
+	&"fox": ["res://assets/sprites/fox_walk0.png", "res://assets/sprites/fox_walk1.png", "res://assets/sprites/fox_walk2.png", "res://assets/sprites/fox_walk3.png"],
+	&"wolf": ["res://assets/sprites/wolf_walk0.png", "res://assets/sprites/wolf_walk1.png", "res://assets/sprites/wolf_walk2.png", "res://assets/sprites/wolf_walk3.png"],
 }
 
 const FLYER_GRAVITY_SCALE = 0.2

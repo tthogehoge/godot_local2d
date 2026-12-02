@@ -4,7 +4,7 @@ const PLAYER_SCENE = preload("res://scenes/player.tscn")
 const THROWABLE_SCENE = preload("res://scenes/throwable.tscn")
 const ITEM_THROWABLE_SCENE = preload("res://scenes/item_throwable.tscn")
 const CREATURE_SCENE = preload("res://scenes/creature_throwable.tscn")
-const CREATURE_IDS = ["bird", "boar", "bunny", "deer"]
+const CREATURE_IDS = ["bird", "boar", "bunny", "deer", "bear", "fox", "wolf"]
 const WAITING_SCENE = "res://ui/waiting_host.tscn"
 
 @onready var players = $Players
@@ -37,7 +37,7 @@ const RANDOM_DROP_POOL = [
 	"barrel", "barrel",
 	"explosive_barrel",
 	"heavy_block",
-	"bird", "boar", "bunny", "deer",
+	"bird", "boar", "bunny", "deer", "bear", "fox", "wolf",
 	"item:bomb", "item:red_key", "item:battery", "item:food",
 ]
 

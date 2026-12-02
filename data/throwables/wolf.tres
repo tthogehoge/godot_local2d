@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ThrowableData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/throwable_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wolf"
+display_name = "オオカミ"
+size = Vector2(128, 128)
+mass = 1.1
+bounce = 0.15
+friction = 0.6
+angular_damp = 8.0
+throw_power_multiplier = 1.1
+creature_type = "walker"
+walk_speed = 100
+
