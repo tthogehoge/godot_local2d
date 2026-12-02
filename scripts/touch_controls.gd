@@ -3,6 +3,11 @@ extends CanvasLayer
 # タッチ端末向け仮想操作: 左半分ドラッグで移動ジョイスティック、
 # 右下のボタンでジャンプ/拾う・投げる。InputMap アクションを合成するので
 # player.gd 側の入力コードはそのまま動く。
+# menu_mode = true ではロビー向けに動作し、ジョイスティック左右で
+# UI フォーカス移動、E ボタンで決定 (menu_move / menu_accept シグナル)。
+
+signal menu_move(direction)
+signal menu_accept
 
 const BASE_RADIUS = 96.0
 const KNOB_RADIUS = 44.0
@@ -18,6 +23,7 @@ var _right_active = false
 var _visual: Control
 var _jump_button: Button
 var _interact_button: Button
+var menu_mode = false
 
 
 func _ready():
@@ -36,7 +42,7 @@ func _build_ui():
 	area.anchor_right = 0.5
 	area.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(area)
-	area.gui_input.connect(_on_joystick_input)
+	area.gui_input.connect(_handle_joystick_event)
 
 	_visual = Control.new()
 	_visual.name = "JoystickVisual"
@@ -51,8 +57,6 @@ func _build_ui():
 	_jump_button.offset_top = -160.0
 	_jump_button.offset_right = -24.0
 	_jump_button.offset_bottom = -32.0
-	_jump_button.button_down.connect(_send_action.bind(&"jump", true, 1.0))
-	_jump_button.button_up.connect(_send_action.bind(&"jump", false, 1.0))
 
 	_interact_button = _make_button("E")
 	_interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -60,8 +64,18 @@ func _build_ui():
 	_interact_button.offset_top = -160.0
 	_interact_button.offset_right = -156.0
 	_interact_button.offset_bottom = -32.0
-	_interact_button.button_down.connect(_send_action.bind(&"interact", true, 1.0))
-	_interact_button.button_up.connect(_send_action.bind(&"interact", false, 1.0))
+
+	if menu_mode:
+		# ロビーではボタン操作を阻害しないようタッチ判定を _input 側で行う
+		area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_jump_button.visible = false
+		_interact_button.text = "決定"
+		_interact_button.button_down.connect(func(): menu_accept.emit())
+	else:
+		_jump_button.button_down.connect(_send_action.bind(&"jump", true, 1.0))
+		_jump_button.button_up.connect(_send_action.bind(&"jump", false, 1.0))
+		_interact_button.button_down.connect(_send_action.bind(&"interact", true, 1.0))
+		_interact_button.button_up.connect(_send_action.bind(&"interact", false, 1.0))
 
 
 func _make_button(text):
@@ -86,7 +100,20 @@ func _make_button(text):
 	return button
 
 
-func _on_joystick_input(event):
+func _input(event):
+	if not menu_mode:
+		return
+
+	# menu_mode では JoystickArea を素通しにするため、左半分のタッチをここで拾う
+	if event is InputEventScreenTouch and event.pressed:
+		if event.position.x >= get_viewport().get_visible_rect().size.x * 0.5:
+			return
+
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		_handle_joystick_event(event)
+
+
+func _handle_joystick_event(event):
 	if event is InputEventScreenTouch:
 		if event.pressed and _joy_touch_index == -1:
 			_joy_touch_index = event.index
@@ -108,6 +135,21 @@ func _on_joystick_input(event):
 
 func _apply_axis(axis):
 	var a = axis if absf(axis) >= DEADZONE else 0.0
+
+	if menu_mode:
+		if a < 0.0 and not _left_active:
+			_left_active = true
+			menu_move.emit(-1)
+		elif a >= 0.0 and _left_active:
+			_left_active = false
+
+		if a > 0.0 and not _right_active:
+			_right_active = true
+			menu_move.emit(1)
+		elif a <= 0.0 and _right_active:
+			_right_active = false
+
+		return
 
 	if a < 0.0 and not _left_active:
 		_left_active = true

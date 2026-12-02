@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/p1_idle.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/sprites/p2_idle.png" id="3"]
 [ext_resource type="Texture2D" path="res://assets/sprites/p3_idle.png" id="4"]
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="5"]
 
 [node name="Lobby" type="Control"]
 layout_mode = 3
@@ -103,3 +104,7 @@ text = "参加する"
 unique_name_in_owner = true
 layout_mode = 2
 horizontal_alignment = 1
+
+[node name="TouchControls" type="CanvasLayer" parent="."]
+script = ExtResource("5")
+menu_mode = true

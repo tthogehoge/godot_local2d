@@ -11,6 +11,7 @@ extends Control
 
 const SELECTED_COLOR = Color(1.0, 0.85, 0.2)
 const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
+const STICK_THRESHOLD = 0.5
 
 const PORT = 7777
 const MAX_PLAYERS = 4
@@ -20,6 +21,8 @@ const RECENT_PATH = "user://recent_hosts.cfg"
 const MAX_RECENT_HOSTS = 8
 var IS_WEB := OS.has_feature("web")
 var recent_hosts: Array = []
+var _stick_x_dir = 0
+var _stick_y_dir = 0
 
 
 func _ready():
@@ -49,6 +52,97 @@ func _ready():
 
 	_refresh_char_buttons()
 
+	for ctl in _focusable_controls():
+		_apply_focus_style(ctl)
+
+	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
+
+	var touch_controls = get_node_or_null("TouchControls")
+
+	if touch_controls != null:
+		touch_controls.menu_move.connect(_on_menu_move)
+		touch_controls.menu_accept.connect(_on_menu_accept)
+
+	char_buttons[0].grab_focus()
+
+
+# コントローラー操作: 左スティック/十字キーでフォーカス移動、A/X で決定。
+# ui_* 既定割り当てとの二重処理を防ぐためここで握りつぶす。
+func _input(event):
+	if event is InputEventJoypadButton:
+		if not event.pressed:
+			return
+
+		if event.button_index == JOY_BUTTON_A or event.button_index == JOY_BUTTON_X:
+			_on_menu_accept()
+			_mark_input_handled()
+		elif event.button_index in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_DOWN]:
+			_on_menu_move(1)
+			_mark_input_handled()
+		elif event.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_UP]:
+			_on_menu_move(-1)
+			_mark_input_handled()
+	elif event is InputEventJoypadMotion:
+		if event.axis != JOY_AXIS_LEFT_X and event.axis != JOY_AXIS_LEFT_Y:
+			return
+
+		var dir = 0
+
+		if event.axis_value >= STICK_THRESHOLD:
+			dir = 1
+		elif event.axis_value <= -STICK_THRESHOLD:
+			dir = -1
+
+		if event.axis == JOY_AXIS_LEFT_X:
+			if dir == _stick_x_dir:
+				return
+
+			_stick_x_dir = dir
+		else:
+			if dir == _stick_y_dir:
+				return
+
+			_stick_y_dir = dir
+
+		if dir != 0:
+			_on_menu_move(dir)
+			_mark_input_handled()
+
+
+# 決定でシーン遷移するとこのノードが既にツリー外になることがあるためガードする
+func _mark_input_handled():
+	if is_inside_tree():
+		get_viewport().set_input_as_handled()
+
+
+func _on_menu_move(direction):
+	var focused = get_viewport().gui_get_focus_owner()
+
+	if focused == null:
+		char_buttons[0].grab_focus()
+		return
+
+	var next = focused.find_next_valid_focus() if direction > 0 else focused.find_prev_valid_focus()
+
+	if next != null:
+		next.grab_focus()
+
+
+func _on_menu_accept():
+	var focused = get_viewport().gui_get_focus_owner()
+
+	if focused == null:
+		return
+
+	if focused is BaseButton:
+		if not focused.disabled:
+			focused.pressed.emit()
+	elif focused == host_list and host_list.item_count > 0:
+		var selected = host_list.get_selected_items()
+		var index = selected[0] if selected.size() > 0 else 0
+		host_list.select(index)
+		_on_host_selected(index)
+
 
 func _on_char_pressed(index):
 	PlayerSettings.char_index = index
@@ -56,8 +150,36 @@ func _on_char_pressed(index):
 
 
 func _refresh_char_buttons():
+	_refresh_char_modulates()
+
+
+func _refresh_char_modulates():
+	var focused = get_viewport().gui_get_focus_owner()
+
 	for i in range(char_buttons.size()):
-		char_buttons[i].modulate = SELECTED_COLOR if i + 1 == PlayerSettings.char_index else DESELECTED_COLOR
+		if char_buttons[i] == focused:
+			# 選択中キャラと同じ色なので、フォーカス中は不透明にして見分ける
+			char_buttons[i].modulate = SELECTED_COLOR if i + 1 == PlayerSettings.char_index else Color(1, 1, 1)
+		else:
+			char_buttons[i].modulate = SELECTED_COLOR if i + 1 == PlayerSettings.char_index else DESELECTED_COLOR
+
+
+func _focusable_controls():
+	return char_buttons + [search_button, host_list, ip_edit, host_button, host_play_button, join_button]
+
+
+func _apply_focus_style(ctl):
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.border_color = SELECTED_COLOR
+	sb.set_border_width_all(4)
+	sb.set_corner_radius_all(6)
+	sb.set_expand_margin_all(2)
+	ctl.add_theme_stylebox_override("focus", sb)
+
+
+func _on_gui_focus_changed(_control):
+	_refresh_char_modulates()
 
 
 func _exit_tree():
