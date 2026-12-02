@@ -5,6 +5,7 @@ const THROWABLE_SCENE = preload("res://scenes/throwable.tscn")
 const ITEM_THROWABLE_SCENE = preload("res://scenes/item_throwable.tscn")
 const CREATURE_SCENE = preload("res://scenes/creature_throwable.tscn")
 const CREATURE_IDS = ["bird", "boar", "bunny", "deer"]
+const WAITING_SCENE = "res://ui/waiting_host.tscn"
 
 @onready var players = $Players
 @onready var player_spawner = $PlayerSpawner
@@ -14,6 +15,7 @@ const CREATURE_IDS = ["bird", "boar", "bunny", "deer"]
 @onready var hud_label = $HUD/Label
 
 var stage_seed = 0
+var seed_received = false
 var goal_reached = false
 var goal_message = ""
 var stage_number = 1
@@ -68,7 +70,10 @@ func _client_start():
 	if peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 		await multiplayer.connected_to_server
 
-	_request_seed.rpc_id(1, PlayerSettings.char_index)
+	# サーバーが待機シーンから game シーンへ遷移する間は RPC が届かないためリトライする
+	while not seed_received and is_inside_tree():
+		_request_seed.rpc_id(1, PlayerSettings.char_index)
+		await get_tree().create_timer(0.5).timeout
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -83,6 +88,7 @@ func _request_seed(char_index):
 
 @rpc("authority", "call_remote", "reliable")
 func _receive_seed(new_seed, new_stage_number):
+	seed_received = true
 	stage_seed = new_seed
 	stage_number = new_stage_number
 
@@ -575,22 +581,8 @@ func _on_peer_disconnected(peer_id):
 				remaining += 1
 
 		if remaining == 0:
-			_reset_to_stage_one()
-
-
-func _reset_to_stage_one():
-	stage_token += 1
-	stage_number = 1
-	stage_seed = randi()
-	goal_reached = false
-	goal_message = ""
-	celebrating = false
-	pending_seed = -1
-	gate_opened = false
-	gate_installed = 0
-	_clear_throwables()
-	generator.stage_number = stage_number
-	generator.generate(stage_seed, true)
+			# 誰もいなくなったらステージごと破棄して待機シーンへ(負荷軽減)
+			get_tree().change_scene_to_file.call_deferred(WAITING_SCENE)
 
 
 func _server_spawn_throwable(id, pos):

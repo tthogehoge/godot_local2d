@@ -15,6 +15,7 @@ const DESELECTED_COLOR = Color(1, 1, 1, 0.35)
 const PORT = 7777
 const MAX_PLAYERS = 4
 const GAME_SCENE = "res://main.tscn"
+const WAITING_SCENE = "res://ui/waiting_host.tscn"
 const RECENT_PATH = "user://recent_hosts.cfg"
 const MAX_RECENT_HOSTS = 8
 var IS_WEB := OS.has_feature("web")
@@ -159,7 +160,9 @@ func _start_hosting(host_plays, headless_server = false):
 	Discovery.start_hosting()
 	if headless_server:
 		print("Dedicated host listening on port %d" % PORT)
-	get_tree().change_scene_to_file(GAME_SCENE)
+	# ホストがプレイしない場合は待機シーンで待ち、接続時にステージへ遷移する
+	var scene = GAME_SCENE if host_plays else WAITING_SCENE
+	get_tree().change_scene_to_file(scene)
 
 
 func _on_join_pressed():
