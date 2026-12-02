@@ -48,6 +48,10 @@ func _ready():
 	generator.spawn_throwable_cb = Callable(self, "_server_spawn_throwable")
 	generator.stage_generated.connect(_on_stage_generated)
 
+	# 画面サイズに関わらず縦方向の見える範囲をデザイン解像度に揃える
+	get_viewport().size_changed.connect(_update_camera_zoom)
+	_update_camera_zoom()
+
 	if multiplayer.is_server():
 		multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 		stage_seed = randi()
@@ -59,6 +63,14 @@ func _ready():
 		_client_start()
 
 	_refresh_hud()
+
+
+# PC 1280x720 での見え方(ズーム0.9 = 縦800ワールド単位)を基準に、
+# 画面の高さからズームを逆算する。スマホの高解像度画面でも
+# キャラが極端に小さくならないようにする。
+func _update_camera_zoom():
+	var zoom_value = get_viewport_rect().size.y / 800.0
+	camera.zoom = Vector2(zoom_value, zoom_value)
 
 
 func _client_start():
@@ -259,8 +271,9 @@ func _play_celebration_effects():
 	label_tween.tween_callback(big.queue_free)
 
 	var zoom_tween = create_tween()
-	zoom_tween.tween_property(camera, "zoom", Vector2(1.05, 1.05), 0.25)
-	zoom_tween.tween_property(camera, "zoom", Vector2(0.9, 0.9), 0.8)
+	var base_zoom = camera.zoom
+	zoom_tween.tween_property(camera, "zoom", base_zoom * 1.1667, 0.25)
+	zoom_tween.tween_property(camera, "zoom", base_zoom, 0.8)
 
 
 func _clear_throwables():
