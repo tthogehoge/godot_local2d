@@ -31,7 +31,7 @@ func _ready():
 		return
 
 	search_button.pressed.connect(_on_search_pressed)
-	host_list.item_selected.connect(_on_host_selected)
+	host_list.item_clicked.connect(_on_host_selected)
 	host_button.pressed.connect(_on_host_pressed)
 	host_play_button.pressed.connect(_on_host_play_pressed)
 	join_button.pressed.connect(_on_join_pressed)
@@ -197,12 +197,21 @@ func _on_search_pressed():
 
 
 func _on_host_found(host_ip, game_name):
+	# 検出ホストは履歴と区別できるよう緑色で先頭に置く
+	# (履歴に同じIPがあればその項目を検出表示に差し替える)
 	for i in range(host_list.item_count):
 		if str(host_list.get_item_metadata(i)) == host_ip:
+			host_list.set_item_text(i, "検出: %s (%s)" % [game_name, host_ip])
+			host_list.set_item_custom_fg_color(i, Color(0.4, 1.0, 0.5))
+			host_list.move_item(i, 0)
+			host_list.set_item_metadata(0, host_ip)
+			status_label.text = "ホストが見つかりました"
 			return
 
-	host_list.add_item("%s - %s" % [game_name, host_ip])
-	host_list.set_item_metadata(host_list.item_count - 1, host_ip)
+	host_list.add_item("検出: %s (%s)" % [game_name, host_ip])
+	host_list.move_item(host_list.item_count - 1, 0)
+	host_list.set_item_metadata(0, host_ip)
+	host_list.set_item_custom_fg_color(0, Color(0.4, 1.0, 0.5))
 	status_label.text = "ホストが見つかりました"
 
 
@@ -245,6 +254,8 @@ func _show_recent_hosts():
 		var item_text = "履歴: %s  (%s)" % [entry["ip"], _recent_date_str(entry["time"])]
 		host_list.add_item(item_text)
 		host_list.set_item_metadata(host_list.item_count - 1, entry["ip"])
+		# 履歴は検出ホストと区別できるよう薄い色にする
+		host_list.set_item_custom_fg_color(host_list.item_count - 1, Color(1, 1, 1, 0.55))
 
 
 func _recent_date_str(unix_time):
@@ -253,8 +264,12 @@ func _recent_date_str(unix_time):
 	return "%02d/%02d %02d:%02d" % [d["month"], d["day"], d["hour"], d["minute"]]
 
 
-func _on_host_selected(index):
-	ip_edit.text = str(host_list.get_item_metadata(index))
+# item_clicked は (index, at_position, mouse_button_index) の3引数で発火する
+func _on_host_selected(index, _at_position = null, _mouse_button = null):
+	# 履歴・検索結果をタップしたらIPを設定してそのまま接続する
+	var ip = str(host_list.get_item_metadata(index))
+	ip_edit.text = ip
+	_on_join_pressed()
 
 
 func _on_host_pressed():

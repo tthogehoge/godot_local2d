@@ -53,17 +53,17 @@ func _build_ui():
 
 	_jump_button = _make_button("JUMP")
 	_jump_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_jump_button.offset_left = -136.0
-	_jump_button.offset_top = -160.0
+	_jump_button.offset_left = -186.0
+	_jump_button.offset_top = -188.0
 	_jump_button.offset_right = -24.0
-	_jump_button.offset_bottom = -32.0
+	_jump_button.offset_bottom = -26.0
 
 	_interact_button = _make_button("E")
 	_interact_button.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_interact_button.offset_left = -268.0
-	_interact_button.offset_top = -160.0
-	_interact_button.offset_right = -156.0
-	_interact_button.offset_bottom = -32.0
+	_interact_button.offset_left = -370.0
+	_interact_button.offset_top = -188.0
+	_interact_button.offset_right = -208.0
+	_interact_button.offset_bottom = -26.0
 
 	if menu_mode:
 		# ロビーではボタン操作を阻害しないようタッチ判定を _input 側で行う
@@ -85,7 +85,7 @@ func _make_button(text):
 	normal.bg_color = Color(1.0, 1.0, 1.0, 0.13)
 	normal.border_color = Color(1.0, 1.0, 1.0, 0.4)
 	normal.set_border_width_all(2)
-	normal.set_corner_radius_all(52)
+	normal.set_corner_radius_all(76)
 	button.add_theme_stylebox_override("normal", normal)
 	button.add_theme_stylebox_override("hover", normal)
 
@@ -95,19 +95,15 @@ func _make_button(text):
 
 	button.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 0.85))
 	button.add_theme_color_override("font_pressed_color", Color.WHITE)
-	button.add_theme_font_size_override("font_size", 28)
+	button.add_theme_font_size_override("font_size", 32)
 	add_child(button)
 	return button
 
 
 func _input(event):
-	if not menu_mode:
+	if menu_mode:
+		# ロビーでは仮想ジョイスティックを使わず、タッチをUI操作に素通しする
 		return
-
-	# menu_mode では JoystickArea を素通しにするため、左半分のタッチをここで拾う
-	if event is InputEventScreenTouch and event.pressed:
-		if event.position.x >= get_viewport().get_visible_rect().size.x * 0.5:
-			return
 
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_handle_joystick_event(event)
